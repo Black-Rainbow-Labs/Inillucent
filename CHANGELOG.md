@@ -8,7 +8,7 @@ the shell, the MCP server, the migration tool, the C ABI library, and the Go,
 npm, PyPI and Composer wrappers are all one number. `tools/doc-facts/check.mjs`
 fails the build when any copy of it disagrees.
 
-## Unreleased
+## 2.10.3, 2 December 2026
 
 **Two processes that create tables in one file at the same moment no longer give two tables one
 tree.** Every table and index has a tree identifier, stored in its catalog row. A connection numbered
