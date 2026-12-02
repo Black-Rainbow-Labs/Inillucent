@@ -230,6 +230,12 @@ those, add `inillucent-engine = { version = "1.0.29", features = ["embed"] }` be
 Cargo turns a feature on for every user of a crate in the build, so the engine that `inillucent`
 uses gets it too.
 
+A program linked statically, such as one built for `x86_64-unknown-linux-musl`, cannot use
+`embed(TEXT)`. ONNX Runtime is a shared library that the program loads with `dlopen` when
+`embed(TEXT)` is first called, and a static musl program cannot load a shared library. So
+`embed(TEXT)`, `rerank()` and reranked searches are not available there. Keyword search works, and
+so does vector search over vectors that were made somewhere else and stored in the file.
+
 Releases 2.6.0 and earlier ask for `ort` `2.0.0-rc.10`, which cargo reads as any later release
 candidate. A new project has no lock file, so cargo picks `2.0.0-rc.14`, and `inillucent-core` does
 not compile against it. With those releases, add `ort = "=2.0.0-rc.13"` to your own

@@ -25,7 +25,8 @@
 //! The bounds of the running thread's stack have no representation in the standard library.
 //! `GetCurrentThreadStackLimits` on Windows, `pthread_getattr_np` on Linux and
 //! `pthread_get_stackaddr_np` on macOS each write integers into memory this module owns and keep
-//! no pointer to it. This file holds those calls and nothing else.
+//! no pointer to it. On musl the main thread's bounds also need `getrlimit` and the thread id
+//! from `gettid`; `main_thread_bounds` says why. This file holds those calls and nothing else.
 
 use std::cell::Cell;
 
@@ -141,7 +142,76 @@ fn stack_bounds() -> Option<(usize, usize)> {
         libc::pthread_attr_destroy(&mut attributes);
     }
     let low = address as usize;
-    answered.then(|| (low, low.saturating_add(size)))
+    let reported = (low, low.saturating_add(size));
+    #[cfg(target_env = "musl")]
+    let reported = match is_main_thread() {
+        true => main_thread_bounds(reported, stack_limit()),
+        false => reported,
+    };
+    answered.then_some(reported)
+}
+
+/// The stack a main thread is taken to have when `RLIMIT_STACK` is unlimited or unreadable.
+///
+/// Eight MiB, the limit Linux distributions set by default. An unlimited stack grows until it
+/// meets another mapping, and where that is cannot be read without parsing `/proc/self/maps`.
+#[cfg(any(test, all(target_os = "linux", target_env = "musl")))]
+const MAIN_STACK_WHEN_UNLIMITED: usize = 8 << 20;
+
+/// Widens the bounds musl reports for the main thread to the stack the kernel will grow it to.
+///
+/// **musl answers `pthread_getattr_np` for the main thread with the part of the stack that is
+/// mapped so far.** It probes downwards from the top with `mremap` and stops at the first page
+/// the kernel has not mapped yet, which at the first statement of a program is a few dozen
+/// kilobytes and less than [`MARGIN`]. So [`has_room`] answered no at once, and a statically
+/// linked musl program had every statement on its main thread refused with `too_big`, the open
+/// included. glibc reads `RLIMIT_STACK` for the main thread instead, so this is musl's alone.
+/// The main thread's stack grows on demand up to that limit, which is what this reports.
+///
+/// **Three quarters of the limit, not all of it.** The kernel counts the program's arguments and
+/// environment, which sit above the top musl reports, against the same limit, and `execve`
+/// allows them up to a quarter of it. So three quarters is room the thread is sure to have, and
+/// the invariant at the top of this file holds. Bounds that are already wider are kept.
+///
+/// @param reported - the lowest and highest addresses musl reported
+/// @param limit - `RLIMIT_STACK` in bytes, or `None` when it is unlimited or could not be read
+#[cfg(any(test, all(target_os = "linux", target_env = "musl")))]
+fn main_thread_bounds(reported: (usize, usize), limit: Option<usize>) -> (usize, usize) {
+    let (low, high) = reported;
+    let limit = limit.unwrap_or(MAIN_STACK_WHEN_UNLIMITED);
+    let sure = limit.saturating_sub(limit.checked_div(4).unwrap_or(0));
+    let wider = high.saturating_sub(sure);
+    (low.min(wider).max(1), high)
+}
+
+/// Reports whether the calling thread is the process's main thread, whose thread id is the
+/// process id.
+#[cfg(all(target_os = "linux", target_env = "musl"))]
+#[allow(unsafe_code)]
+fn is_main_thread() -> bool {
+    // SAFETY: `gettid` takes no arguments and only answers the calling thread's id, and
+    // `getpid` reads the process id; neither touches memory this program owns.
+    let (thread, process) = unsafe { (libc::syscall(libc::SYS_gettid), libc::getpid()) };
+    thread == libc::c_long::from(process)
+}
+
+/// Returns `RLIMIT_STACK` in bytes, or `None` when it is unlimited or cannot be read.
+#[cfg(all(target_os = "linux", target_env = "musl"))]
+#[allow(unsafe_code)]
+fn stack_limit() -> Option<usize> {
+    let mut limit = libc::rlimit {
+        rlim_cur: 0,
+        rlim_max: 0,
+    };
+    // SAFETY: `getrlimit` writes one `rlimit` into the structure it is handed, which lives on
+    // this frame for the length of the call, and keeps no pointer to it.
+    if unsafe { libc::getrlimit(libc::RLIMIT_STACK, &mut limit) } != 0 {
+        return None;
+    }
+    match limit.rlim_cur == libc::RLIM_INFINITY {
+        true => None,
+        false => usize::try_from(limit.rlim_cur).ok(),
+    }
 }
 
 /// Asks the operating system for the lowest and highest addresses of the calling thread's stack.
@@ -239,6 +309,40 @@ mod tests {
             depth > 100 && depth <= most,
             "descended {depth} levels of at most {most}"
         );
+    }
+
+    /// A main thread musl reported with a few dozen kilobytes mapped is given three quarters of
+    /// its stack limit, and the top it reported is kept.
+    #[test]
+    fn a_main_thread_is_given_three_quarters_of_its_limit() {
+        let high = 0x7fff_0000_0000usize;
+        let mapped = (high - (40 << 10), high);
+        assert_eq!(
+            main_thread_bounds(mapped, Some(8 << 20)),
+            (high - (6 << 20), high)
+        );
+        assert_eq!(
+            main_thread_bounds(mapped, Some(64 << 20)),
+            (high - (48 << 20), high)
+        );
+    }
+
+    /// An unlimited or unreadable stack limit is read as eight MiB, and bounds already wider
+    /// than the limit allows are kept as reported.
+    #[test]
+    fn an_unlimited_main_thread_gets_eight_mib_and_wide_bounds_stay() {
+        let high = 0x7fff_0000_0000usize;
+        let mapped = (high - (40 << 10), high);
+        assert_eq!(main_thread_bounds(mapped, None), (high - (6 << 20), high));
+        let wide = (high - (16 << 20), high);
+        assert_eq!(main_thread_bounds(wide, Some(8 << 20)), wide);
+    }
+
+    /// A limit larger than the address of the top cannot put the low end at zero, which
+    /// [`room`] would read as bounds the operating system did not give.
+    #[test]
+    fn a_limit_past_address_zero_stops_at_one() {
+        assert_eq!(main_thread_bounds((4096, 8192), Some(1 << 30)), (1, 8192));
     }
 
     /// A thread with a larger stack reports more room, so the answer follows the thread.

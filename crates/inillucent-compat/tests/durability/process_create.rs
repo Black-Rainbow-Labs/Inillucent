@@ -221,3 +221,140 @@ fn a_new_database_over_a_deleted_ones_log_holds_only_its_own_rows() {
         .expect("the check runs");
     assert_eq!(checked.rows, vec![vec![Value::Text("ok".into())]]);
 }
+
+/// The variable that makes [`the_schema_creating_process`] create the schema in this database.
+const SCHEMA_CHILD_DATABASE: &str = "PROCESS_CREATE_SCHEMA_CHILD_DATABASE";
+
+/// The schema an application runs on every start, with no transaction around it: seven tables
+/// created only when missing, three of them keyed by text. `note` has fifteen columns, so a
+/// query that filters on `status`, column 10, needs every column of the table's tree. This is
+/// the memory store of an agent harness that found the defect, statement for statement.
+const APPLICATION_SCHEMA: &str = "
+CREATE TABLE IF NOT EXISTS session (id TEXT PRIMARY KEY, project TEXT NOT NULL, started_at TEXT NOT NULL, title TEXT, indexed_through INTEGER NOT NULL DEFAULT 0, journal TEXT);
+CREATE TABLE IF NOT EXISTS chunk_meta (chunk_id INTEGER PRIMARY KEY, session_id TEXT NOT NULL, seq_from INTEGER NOT NULL, seq_to INTEGER NOT NULL, created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS note (id INTEGER PRIMARY KEY, scope TEXT NOT NULL, project TEXT, kind TEXT NOT NULL, body TEXT NOT NULL, hash TEXT NOT NULL, origin TEXT NOT NULL, source_session TEXT, source_seq INTEGER, created_at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'active', superseded_by INTEGER, last_used_at TEXT, use_count INTEGER NOT NULL DEFAULT 0, chunk_id INTEGER);
+CREATE TABLE IF NOT EXISTS note_use (item_kind TEXT, item_id INTEGER, session_id TEXT, used_at TEXT, path TEXT);
+CREATE TABLE IF NOT EXISTS memory_stat (name TEXT PRIMARY KEY, value INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS forgotten (id INTEGER PRIMARY KEY, body TEXT NOT NULL, created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS extracted_session (id TEXT PRIMARY KEY, extracted_at TEXT NOT NULL);
+";
+
+/// The search table, created after a check that it is missing, the way the application did it.
+const SEARCH_TABLE: &str = "CREATE VIRTUAL TABLE mem_chunk USING inillucent_search(body, project FACET, role FACET, day FACET, dims = 768)";
+
+/// The schema creating process: forty times, opens the database named by `SCHEMA_CHILD_DATABASE`
+/// with a busy timeout, runs [`APPLICATION_SCHEMA`] as one batch, creates [`SEARCH_TABLE`] when
+/// a query says it is missing, and inserts one note. Each step takes a session of its own, and
+/// `Database::session` opens an engine per call, so one process holds several engines on the
+/// file, as the application did.
+///
+/// It is a test only so the test binary can start itself. Run without the variable it does
+/// nothing and passes.
+#[test]
+fn the_schema_creating_process() {
+    if let Some(database) = std::env::var_os(SCHEMA_CHILD_DATABASE) {
+        create_the_schema_forty_times(&PathBuf::from(database));
+    }
+}
+
+/// Opens the database forty times, and each time runs the schema batch, creates the search
+/// table when it is missing, and inserts one note, each step through a session of its own.
+///
+/// @param path - the database file both processes share
+fn create_the_schema_forty_times(path: &std::path::Path) {
+    for n in 0..40 {
+        let options = inillucent_driver::OpenOptions {
+            busy_timeout: Some(std::time::Duration::from_secs(20)),
+            ..Default::default()
+        };
+        let opened = Database::open_with(path, options).expect("the database opens");
+        opened
+            .session()
+            .execute_batch(APPLICATION_SCHEMA)
+            .unwrap_or_else(|error| panic!("start {n}: the schema batch failed: {error:?}"));
+        let present = opened
+            .session()
+            .query_all(
+                "SELECT name FROM sqlite_master WHERE name = 'mem_chunk'",
+                &[],
+            )
+            .unwrap_or_else(|error| panic!("start {n}: the schema query failed: {error:?}"));
+        if present.rows.is_empty() {
+            // The other process can create it between the check and this statement, and that
+            // refusal is the application's to handle; what this case grades is the tables.
+            let _ = opened.session().execute(SEARCH_TABLE, &[]);
+        }
+        opened
+            .session()
+            .execute(
+                "INSERT INTO note (scope, project, kind, body, hash, origin, created_at) VALUES ('project', 'p', 'fact', ?1, ?2, 'test', '2026-12-02')",
+                &[Value::Text(format!("note {n}")), Value::Text(format!("h{n}"))],
+            )
+            .unwrap_or_else(|error| panic!("start {n}: the insert failed: {error:?}"));
+    }
+}
+
+/// Two processes that create one application schema on a path with nothing at it, at the same
+/// moment and with no transaction around the batch, leave a database whose every column reads.
+///
+/// **Each process gave its next table a tree identifier the other had already used.** A
+/// connection numbered new trees from a counter it set at open, and rereading the catalog after
+/// the other process committed did not move it, so two catalog rows named one tree. On Linux
+/// every run of this case failed in its first or second round before the fix: `SELECT count(*)
+/// FROM note WHERE status = 'active'` failed with "the tree read for FROM term 0 does not
+/// carry column 10", an insert failed with "UNIQUE constraint failed: note.id", or
+/// `PRAGMA integrity_check` named the roots of four tables as never used. On Windows the race
+/// was not hit in thirty rounds, and `process_schema_change` has the same defect in a fixed
+/// order, which fails there too.
+#[test]
+fn processes_that_create_one_schema_together_leave_every_column_readable() {
+    let binary = std::env::current_exe().expect("this binary's path");
+    for iteration in 0..10 {
+        let directory = area(&format!("schema-together-{iteration}"));
+        let database = directory.join("shared.rdb");
+        let children: Vec<_> = (0..2)
+            .map(|_| {
+                Command::new(&binary)
+                    .args([
+                        "--exact",
+                        "process_create::the_schema_creating_process",
+                        "--nocapture",
+                    ])
+                    .env(SCHEMA_CHILD_DATABASE, &database)
+                    .stdout(Stdio::piped())
+                    .stderr(Stdio::piped())
+                    .spawn()
+                    .expect("a child starts")
+            })
+            .collect();
+        let mut failures = Vec::new();
+        for (who, child) in children.into_iter().enumerate() {
+            let output = child.wait_with_output().expect("a child finishes");
+            if !output.status.success() {
+                failures.push(format!(
+                    "child {who}:\n{}{}",
+                    String::from_utf8_lossy(&output.stdout),
+                    String::from_utf8_lossy(&output.stderr)
+                ));
+            }
+        }
+        assert!(
+            failures.is_empty(),
+            "iteration {iteration}: a process creating the schema failed:\n{}",
+            failures.join("\n")
+        );
+        assert_eq!(
+            rows_of(
+                &database,
+                "SELECT count(*) FROM note WHERE status = 'active'"
+            ),
+            vec!["80".to_string()],
+            "iteration {iteration}: the notes both processes wrote are not all readable by status"
+        );
+        assert_eq!(
+            rows_of(&database, "PRAGMA integrity_check"),
+            vec!["ok".to_string()],
+            "iteration {iteration}"
+        );
+    }
+}

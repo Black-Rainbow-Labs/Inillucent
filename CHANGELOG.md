@@ -8,6 +8,36 @@ the shell, the MCP server, the migration tool, the C ABI library, and the Go,
 npm, PyPI and Composer wrappers are all one number. `tools/doc-facts/check.mjs`
 fails the build when any copy of it disagrees.
 
+## Unreleased
+
+**Two processes that create tables in one file at the same moment no longer give two tables one
+tree.** Every table and index has a tree identifier, stored in its catalog row. A connection numbered
+new trees from a counter it set when it opened the file, and rereading the catalog after another
+process committed did not move that counter. So a process that opened the file before another
+process created a table gave its own next table the identifier the other table already had. Every
+later open found two catalog rows naming one tree. It read one table through the other table's
+tree, so a filter on a column only one of them has failed with "the tree read for FROM term 0 does
+not carry column 10". `PRAGMA integrity_check` named the root pages of the tree it could not reach
+as never used, and an insert could reuse a rowid and fail with a `UNIQUE` constraint. Two processes
+running one batch of `CREATE TABLE IF NOT EXISTS` statements on a new file, with no transaction
+around it, did this in every run on Linux. A new tree's identifier is now above every identifier
+in the catalog the connection holds. A file already damaged this way is not repaired: create the
+tables again in a new file and copy the rows.
+
+**A table another process creates in an attached file can be read.** The catalog of an attached file
+was reread after another process committed, but the new table was given no tree in this connection,
+and every query of it failed with "bad parameter or other API misuse".
+
+**A statically linked musl program can run statements on its main thread.** The guard that refuses
+a statement nested deeper than the calling thread's stack can hold read the main thread's stack from
+`pthread_getattr_np`. musl answers that for the main thread with only the part of the stack mapped
+so far, which is less than the 128 KB the guard keeps in reserve, so every statement on the main
+thread was refused with `too_big`, the open included. On musl the main thread is now taken to have
+three quarters of `RLIMIT_STACK`, or of 8 MiB when the limit is unlimited. The kernel counts the
+program's arguments and environment against the same limit, and they may use up to a quarter of
+it. [Embeddings](docs/embeddings.md#the-build-needs-the-embed-feature) now says that `embed(TEXT)`
+is not available in a static musl program.
+
 ## 2.10.2, 19 November 2026
 
 **A read only connection no longer treats a log that ends in a cut short record as a new commit.**

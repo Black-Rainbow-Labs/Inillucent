@@ -447,3 +447,131 @@ fn a_table_another_process_creates_after_this_process_created_one_is_found() {
         vec![vec!["5".to_string()]]
     );
 }
+
+/// A table this process creates after another process created one gets a tree of its own, and
+/// both tables read back their own rows, here and in a new process.
+///
+/// **Two processes creating one schema at the same moment left a table no query could read
+/// by its later columns.** Every created tree has an identifier, written into its catalog row,
+/// and a connection numbers new trees from a counter it set at open, one past the highest
+/// identifier the catalog held then. Rereading the catalog after another process's commit did
+/// not move that counter, so a process that had opened the file before the other one created
+/// `fresh` gave `mine` the identifier `fresh` already had. A process that opened the file
+/// afterwards found two catalog rows naming one tree: it read `mine` through `fresh`'s tree,
+/// and a filter on a column `fresh` does not have failed with "the tree read for FROM term 0
+/// does not carry column 3". `PRAGMA integrity_check` named the pages of the tree it could no
+/// longer reach as never used, and an insert into a table reached that way could reuse a rowid
+/// and fail with a `UNIQUE` constraint. Found by an application that ran its
+/// `CREATE TABLE IF NOT EXISTS` batch from two processes started together.
+#[test]
+fn a_table_created_after_another_process_created_one_has_its_own_tree() {
+    let directory = area("created-after-elsewhere");
+    let database = directory.join("shared.rdb");
+    let ours = this_process(&database);
+    let session = ours.session();
+    session
+        .execute_batch("CREATE TABLE seed (x); INSERT INTO seed VALUES (1);")
+        .unwrap_or_else(|error| panic!("the seed table was not created: {error:?}"));
+
+    other_process_exec(
+        &database,
+        "CREATE TABLE fresh (a, b); INSERT INTO fresh VALUES (1, 'theirs');",
+    );
+
+    session
+        .execute_batch("CREATE TABLE mine (p, q, r, s); INSERT INTO mine VALUES (1, 2, 3, 'ours');")
+        .unwrap_or_else(|error| panic!("this process's table was not created: {error:?}"));
+    let here_mine = session
+        .query_all("SELECT s FROM mine WHERE s = 'ours'", &[])
+        .unwrap_or_else(|error| panic!("this process reading its own table: {error:?}"));
+    assert_eq!(shown(&here_mine), expect(&["s"], &[&["'ours'"]]));
+    let here_fresh = session
+        .query_all("SELECT b FROM fresh WHERE b = 'theirs'", &[])
+        .unwrap_or_else(|error| panic!("this process reading the other's table: {error:?}"));
+    assert_eq!(
+        shown(&here_fresh),
+        expect(&["b"], &[&["'theirs'"]]),
+        "this process reads `fresh` through the tree it built for `mine`"
+    );
+    drop(session);
+    drop(ours);
+
+    assert_eq!(
+        other_process_rows(&database, "SELECT s FROM mine WHERE s = 'ours'"),
+        vec![vec!["ours".to_string()]],
+        "a new process does not read `mine` from the tree the file names for it"
+    );
+    assert_eq!(
+        other_process_rows(&database, "SELECT b FROM fresh WHERE b = 'theirs'"),
+        vec![vec!["theirs".to_string()]]
+    );
+    assert_eq!(
+        other_process_rows(&database, "PRAGMA integrity_check"),
+        vec![vec!["ok".to_string()]]
+    );
+}
+
+/// A table another process creates in a file this connection has attached is found, and a
+/// table this connection creates in that file afterwards gets a tree of its own.
+///
+/// **An attached file's trees are numbered into the connection's own range when the file is
+/// attached**, unlike `main`, whose tree identifiers are its handles. Rereading the attached
+/// catalog after another process created `fresh` gave `fresh` no handle, so this connection
+/// had no tree for it and every query of `aux.fresh` failed with "bad parameter or other API
+/// misuse". The table this connection created next takes its identifier from the same counter
+/// `main` does, which is why this case also creates one.
+#[test]
+fn a_table_another_process_creates_in_an_attached_file_is_found() {
+    let directory = area("created-in-attached");
+    let database = directory.join("main.rdb");
+    let aux = directory.join("aux.rdb");
+    let ours = this_process(&database);
+    let session = ours.session();
+    session
+        .execute(
+            "ATTACH ?1 AS aux",
+            &[Value::Text(aux.to_string_lossy().into_owned())],
+        )
+        .unwrap_or_else(|error| panic!("the file was not attached: {error:?}"));
+    session
+        .execute_batch("CREATE TABLE aux.seed (x); INSERT INTO aux.seed VALUES (1);")
+        .unwrap_or_else(|error| panic!("the seed table was not created: {error:?}"));
+
+    other_process_exec(
+        &aux,
+        "CREATE TABLE fresh (a, b); INSERT INTO fresh VALUES (1, 'theirs');",
+    );
+
+    let theirs = session
+        .query_all("SELECT b FROM aux.fresh WHERE b = 'theirs'", &[])
+        .unwrap_or_else(|error| panic!("the table the other process created: {error:?}"));
+    assert_eq!(shown(&theirs), expect(&["b"], &[&["'theirs'"]]));
+    session
+        .execute_batch(
+            "CREATE TABLE aux.mine (p, q, r, s); INSERT INTO aux.mine VALUES (1, 2, 3, 'ours');",
+        )
+        .unwrap_or_else(|error| panic!("this process's table was not created: {error:?}"));
+    let mine = session
+        .query_all("SELECT s FROM aux.mine WHERE s = 'ours'", &[])
+        .unwrap_or_else(|error| panic!("this process reading its own table: {error:?}"));
+    assert_eq!(shown(&mine), expect(&["s"], &[&["'ours'"]]));
+    let theirs_again = session
+        .query_all("SELECT b FROM aux.fresh WHERE b = 'theirs'", &[])
+        .unwrap_or_else(|error| panic!("the other process's table, read again: {error:?}"));
+    assert_eq!(shown(&theirs_again), expect(&["b"], &[&["'theirs'"]]));
+    drop(session);
+    drop(ours);
+
+    assert_eq!(
+        other_process_rows(&aux, "SELECT s FROM mine WHERE s = 'ours'"),
+        vec![vec!["ours".to_string()]]
+    );
+    assert_eq!(
+        other_process_rows(&aux, "SELECT b FROM fresh WHERE b = 'theirs'"),
+        vec![vec!["theirs".to_string()]]
+    );
+    assert_eq!(
+        other_process_rows(&aux, "PRAGMA integrity_check"),
+        vec![vec!["ok".to_string()]]
+    );
+}

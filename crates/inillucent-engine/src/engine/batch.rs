@@ -474,9 +474,9 @@ impl crate::ImportedDatabase {
             if held.entry.tree_id == 0 {
                 continue;
             }
-            let root = match self.handle_of(at, held.entry.tree_id) {
-                Some(root) if root != 0 => root,
-                _ => continue,
+            // A tree another process created in an attached file is given a handle here.
+            let Some(root) = self.handle_for_reread_tree(at, held.entry.tree_id) else {
+                continue;
             };
             // **A handle that is occupied says nothing about whether it holds
             // the tree the catalog describes, and the root page is what says

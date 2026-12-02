@@ -870,10 +870,25 @@ impl ImportedDatabase {
     /// For `main` they are the same number, which is what makes a one-file
     /// connection's numbering the numbering it has always had.
     ///
+    /// **The identifier is above every one the catalog this connection holds
+    /// names, as well as above the counter.** The counter is set at open, one
+    /// past the highest identifier the file held then, and rereading the catalog
+    /// after another process committed does not move it. A process that opened
+    /// a file before another process created a table therefore gave its own next
+    /// table the identifier the other table already had, and a later open found
+    /// two catalog rows naming one tree: it read one table through the other's
+    /// tree, a filter on a column only one of them has failed with "the tree read
+    /// for FROM term 0 does not carry column 10", and the pages of the tree it
+    /// could not reach were leaked. Two processes running one
+    /// `CREATE TABLE IF NOT EXISTS` batch on a new file at the same moment did
+    /// it. Asking the catalog here covers every path that rereads it, and a
+    /// `CREATE` costs one pass over the catalog rows it already holds.
+    ///
     /// @param at - the schema, as the binder numbers them
     fn allocate_in(&mut self, at: usize) -> DbResult<(u32, u32)> {
+        let unused = self.first_identifier_the_catalog_leaves_free(at);
         if at == MAIN {
-            let root = self.schema.next_root;
+            let root = self.schema.next_root.max(unused);
             if root >= FIRST_ATTACHED_HANDLE {
                 return Err(refusal(
                     "this database holds too many objects for one connection to name them all",
@@ -893,7 +908,7 @@ impl ImportedDatabase {
             .session_state
             .schema_at_mut(at)
             .ok_or_else(|| refusal("a statement names a database that is not attached"))?;
-        let local = held.next_root;
+        let local = held.next_root.max(unused);
         held.next_root = local.saturating_add(1);
         held.handles.insert(u64::from(local), handle);
         self.session_state.owner.insert(handle, at);

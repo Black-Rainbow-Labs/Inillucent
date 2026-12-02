@@ -14,6 +14,11 @@
 //! together: they answer the same question from opposite ends, one rebuilding
 //! every handle from the catalog and one re-pointing the handles that are
 //! already there.
+//!
+//! The numbering of trees a reread catalog names is here too. A catalog reread after
+//! another process committed can name a tree this connection did not create: its
+//! identifier has to be one `allocate_in` will not hand out again, and a tree in an
+//! attached file needs a handle before a query can read it.
 
 use std::collections::HashMap;
 
@@ -25,7 +30,7 @@ use inillucent_wal::{Wal, WalOptions, FIRST_LSN};
 
 use crate::{
     attach_catalog, let_the_pool_ask_the_log, let_the_pool_spill, read_catalog, ImportedDatabase,
-    Recorded, MAIN, SCHEMA_VIEW_ROOT,
+    Recorded, FIRST_ATTACHED_HANDLE, FIRST_CREATED_ROOT, MAIN, SCHEMA_VIEW_ROOT,
 };
 
 impl ImportedDatabase {
@@ -217,5 +222,56 @@ impl ImportedDatabase {
         self.rebuild_tables()?;
         self.refresh_catalog();
         Ok(())
+    }
+}
+
+impl ImportedDatabase {
+    /// Returns one past the highest tree identifier that one schema's catalog rows name, and
+    /// never less than the first identifier a created tree may take.
+    ///
+    /// An identifier at or above `FIRST_ATTACHED_HANDLE` is not one this file numbers trees
+    /// with, so it does not raise the answer: `allocate_in` refuses at that number by name.
+    ///
+    /// @param at - the schema, as the binder numbers them
+    pub(crate) fn first_identifier_the_catalog_leaves_free(&self, at: usize) -> u32 {
+        self.entries_of(at)
+            .iter()
+            .filter_map(|held| u32::try_from(held.entry.tree_id).ok())
+            .filter(|identifier| *identifier < FIRST_ATTACHED_HANDLE)
+            .max()
+            .map_or(FIRST_CREATED_ROOT, |highest| {
+                highest.saturating_add(1).max(FIRST_CREATED_ROOT)
+            })
+    }
+
+    /// Returns the handle a tree found in a reread catalog is registered under, giving it one
+    /// when it has none yet.
+    ///
+    /// **A tree another process created in an attached file has no handle in this connection.**
+    /// `main`'s handles are its identifiers, so a table another process created there is found
+    /// by its identifier. An attached file's trees are numbered into this connection's own range
+    /// when the file is attached, and nothing numbered a tree that appeared afterwards, so the
+    /// reread catalog named a table this connection had no tree for, and every query of it
+    /// failed with "bad parameter or other API misuse". Answers `None` only when the connection
+    /// has run out of handles, which `allocate_in` refuses by name at its next `CREATE`.
+    ///
+    /// @param at - the schema, as the binder numbers them
+    /// @param local - the identifier the file knows the tree by
+    pub(crate) fn handle_for_reread_tree(&mut self, at: usize, local: u64) -> Option<u32> {
+        if let Some(handle) = self.handle_of(at, local).filter(|handle| *handle != 0) {
+            return Some(handle);
+        }
+        if at == MAIN {
+            return None;
+        }
+        let handle = self.schema.next_handle;
+        if handle == u32::MAX {
+            return None;
+        }
+        let held = self.session_state.schema_at_mut(at)?;
+        held.handles.insert(local, handle);
+        self.schema.next_handle = handle.saturating_add(1);
+        self.session_state.owner.insert(handle, at);
+        Some(handle)
     }
 }
