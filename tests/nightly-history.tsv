@@ -82,3 +82,11 @@ stamp	commit	machine	target	verdict	seconds	note
 2026-11-17T15:45:31Z	22794fa	machine-c9df3d5a	inillucent-compat::nightly::storm_nightly	pass	887.5	-
 2026-11-17T15:45:31Z	22794fa	machine-c9df3d5a	inillucent-compat::nightly::story_large_table_nightly	pass	475.2	-
 2026-11-17T15:45:31Z	22794fa	machine-c9df3d5a	inillucent::story_ledger_day_nightly	pass	27361.5	-
+2026-12-03T01:01:17Z	9237868a	machine-c9df3d5a	inillucent-compat::nightly::free_map_page_at_the_end	pass	65.6	-
+2026-12-03T01:01:17Z	9237868a	machine-c9df3d5a	inillucent-compat::nightly::matrix	pass	-	-
+2026-12-03T01:01:17Z	9237868a	machine-c9df3d5a	inillucent-compat::nightly::matrix_random	fail	-	seed=20261203 share 3/4 failed: abs() of a negative zero returns 0.0 where SQLite returns -0.0
+2026-12-03T01:01:17Z	9237868a	machine-c9df3d5a	inillucent-compat::nightly::release_format_history	pass	370.6	-
+2026-12-03T01:01:17Z	9237868a	machine-c9df3d5a	inillucent-compat::nightly::research_corpus	pass	79.5	-
+2026-12-03T01:01:17Z	9237868a	machine-c9df3d5a	inillucent-compat::nightly::storm_nightly	pass	388	-
+2026-12-03T01:01:17Z	9237868a	machine-c9df3d5a	inillucent-compat::nightly::story_large_table_nightly	pass	270.6	-
+2026-12-03T01:01:17Z	9237868a	machine-c9df3d5a	inillucent::story_ledger_day_nightly	pass	3512.7	-
