@@ -114,8 +114,10 @@ must not be able to change any of them.
 
 The cryptography behind [encryption at rest](encryption.md) is first party for the same reason: an
 encrypted database is a file format. `crates/inillucent-base/src/crypt/` holds ChaCha20, Poly1305,
-XChaCha20-Poly1305, HMAC-SHA256 and PBKDF2-HMAC-SHA256. Each is checked against the test vectors
-its standard publishes: RFC 8439, the XChaCha20 draft, RFC 4231 and RFC 7914. ChaCha20 was chosen
+XChaCha20-Poly1305, HMAC-SHA256, PBKDF2-HMAC-SHA256 and ML-KEM-1024, and
+`crates/inillucent-base/src/sha3.rs` holds the SHAKE128 and SHAKE256 functions ML-KEM is built on.
+Each is checked against the test vectors its standard publishes: RFC 8439, the XChaCha20 draft,
+RFC 4231, RFC 7914, FIPS 202, and NIST's ACVP vectors for FIPS 203. ChaCha20 was chosen
 over AES because it takes the same time whatever the key in plain Rust, with no lookup table and no
 processor instruction. A first party AES without the processor's AES instructions would either leak
 the key through the time its lookup tables take or need a much larger implementation.

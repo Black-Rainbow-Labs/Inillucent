@@ -106,6 +106,9 @@ pub enum Probe {
     /// A separate kind because every other probe opens a plaintext database,
     /// and the one thing a plaintext database cannot show is encryption.
     Keyed {
+        /// The key the database is opened with, in the text form
+        /// `EncryptionKey::parse` reads.
+        key: &'static str,
         /// The query under test.
         sql: &'static str,
         /// What its first cell must be, rendered.
@@ -448,8 +451,19 @@ pub static CAPABILITIES: &[Capability] = &[
         support: Support::Yes,
         note: "A database opened with a key is encrypted at rest with XChaCha20-Poly1305: the database file, its log, its journals and its temporary files. A passphrase is stretched with PBKDF2-HMAC-SHA256 at 600,000 iterations. PRAGMA encryption names the cipher, and PRAGMA rekey changes the key.",
         probe: Probe::Keyed {
+            key: "x'3333333333333333333333333333333333333333333333333333333333333333'",
             sql: "PRAGMA encryption",
             expect: "xchacha20-poly1305",
+        },
+    },
+    Capability {
+        name: "post_quantum_encryption",
+        support: Support::Yes,
+        note: "A database can be encrypted for an ML-KEM-1024 key pair, the post quantum key encapsulation of FIPS 203 that NSA's CNSA 2.0 requires. `inillucent keygen` writes the pair. The private key creates and opens the database; the public key alone writes encrypted copies that only the private key opens. PRAGMA encryption answers xchacha20-poly1305+ml-kem-1024.",
+        probe: Probe::Keyed {
+            key: "ml-kem-1024-private:000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+            sql: "PRAGMA encryption",
+            expect: "xchacha20-poly1305+ml-kem-1024",
         },
     },
     Capability {

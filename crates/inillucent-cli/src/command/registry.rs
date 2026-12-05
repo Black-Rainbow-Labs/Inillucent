@@ -403,6 +403,18 @@ const REKEY_PARAMS: &[Param] = &[
     DB,
 ];
 
+/// The parameters `keygen` takes.
+const KEYGEN_PARAMS: &[Param] = &[
+    Param {
+        name: "name",
+        kind: Kind::Text,
+        required: true,
+        positional: true,
+        description: "The path of the two key files without their ending: <name>.private.key and <name>.public.key are written. A file already at either path is refused, not replaced.",
+    },
+    FORMAT,
+];
+
 /// The parameters `restore` takes.
 const RESTORE_PARAMS: &[Param] = &[
     Param {
@@ -938,6 +950,17 @@ pub static COMMANDS: &[Command] = &[
         ),
         writes: Writes::Yes,
         run: verbs::rekey,
+    },
+    Command {
+        name: "keygen",
+        summary: "Make an ML-KEM-1024 key pair for post quantum encryption.",
+        detail: "Writes <name>.private.key and <name>.public.key. ML-KEM-1024 is the key encapsulation of FIPS 203 and the one NSA's CNSA 2.0 requires. Give the private key file as --key-file to create and open a database encrypted for it. Give the public key file to encrypt, backup or rekey on a machine that should write encrypted copies and never read them: only the private key opens what the public key wrote. The private key file is made readable by its owner only, where the operating system allows it.",
+        params: KEYGEN_PARAMS,
+        cli_only: Some(
+            "it writes a private key to disk, and the person who will hold that key should be the one who makes it.",
+        ),
+        writes: Writes::No,
+        run: verbs::keygen,
     },
     Command {
         name: "restore",

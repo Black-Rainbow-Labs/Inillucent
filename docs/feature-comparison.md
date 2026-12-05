@@ -1006,7 +1006,7 @@ The 24 that answer differently with no arguments:
 
 ## Constructs the probe does not reach
 
-`inillucent capabilities` lists 57 capabilities reported by the engine. 12 of them are `no`: the
+`inillucent capabilities` lists 58 capabilities reported by the engine. 12 of them are `no`: the
 engine refuses the construct. Seven are refused with status `unsupported` and exit code 3. Five are
 refused with status `syntax` and exit code 1: `load_extension`, `compound_ordered_by_expression`,
 `writing_to_a_view`, `returning_inside_a_trigger` and `changing_a_schema_row`. None of these is one
@@ -1050,6 +1050,7 @@ These cannot be tested with a SQL script. Each row comes from the source code or
 | authorizer and cancel | `sqlite3_set_authorizer`, `sqlite3_interrupt` | an authorizer in the Rust driver, and `inillucent_cancel` in the C API |
 | not provided | | serialize and deserialize, incremental blob I/O, update, commit, rollback and preupdate hooks, tracing, `unlock_notify`, snapshots, a custom VFS |
 | encryption at rest | SEE, a paid extension | XChaCha20-Poly1305 for the database file, the log and the journals, `ATTACH ... KEY` and `PRAGMA rekey`. See [Encryption at rest](encryption.md) |
+| post quantum public key encryption | no | an ML-KEM-1024 key pair from `inillucent keygen`: the public key writes an encrypted database that only the private key opens. See [Encryption at rest](encryption.md#encrypt-for-a-post-quantum-key-pair) |
 | functions and collations written by the application | yes | yes, scalar and aggregate functions and collations, through the driver |
 | virtual table modules written by the application | `sqlite3_create_module` | `Database::register_module` in the Rust driver |
 

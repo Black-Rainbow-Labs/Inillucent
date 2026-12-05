@@ -7,9 +7,16 @@
 //! Rewriting the older slot and syncing before touching the newer one is what
 //! lets `PRAGMA rekey` change the header without a moment where neither slot
 //! is whole.
+//!
+//! **Two versions (task-3244).** Version 1 is the header of a database
+//! encrypted with a passphrase or a raw key. Version 2 is the header of a
+//! database encrypted for an ML-KEM-1024 public key: it is version 1 plus the
+//! ML-KEM ciphertext and the public key's fingerprint, and its digest covers
+//! them too. A build that only knows version 1 reads a version 2 slot as torn,
+//! so it refuses the file rather than misreading it.
 
-use inillucent_base::crypt::aead;
-use inillucent_base::hash::sha256;
+use inillucent_base::crypt::{aead, mlkem};
+use inillucent_base::hash::Sha256;
 
 /// The bytes one header slot takes on disk.
 pub const SLOT_BYTES: usize = 4_096;
@@ -20,8 +27,11 @@ pub const HEADER_AREA: u64 = 8_192;
 /// The first eight bytes of every header slot.
 pub const MAGIC: [u8; 8] = *b"INLCRYPT";
 
-/// The format version this build writes and reads.
+/// The format version of a header whose key is a passphrase or a raw key.
 pub const VERSION: u32 = 1;
+
+/// The format version of a header whose key is an ML-KEM-1024 key pair.
+pub const VERSION_KEM: u32 = 2;
 
 /// The cipher code for XChaCha20-Poly1305.
 pub const CIPHER_XCHACHA: u32 = 1;
@@ -32,11 +42,37 @@ pub const KDF_RAW: u32 = 0;
 /// The key derivation code for PBKDF2-HMAC-SHA256.
 pub const KDF_PBKDF2: u32 = 1;
 
+/// The key derivation code for ML-KEM-1024: the key encryption key is made
+/// from the secret an ML-KEM-1024 ciphertext in the header carries.
+pub const KDF_MLKEM1024: u32 = 2;
+
 /// How many bytes of a slot the associated data of the wrapped key covers.
 const AAD_END: usize = 80;
 
 /// Where the SHA-256 of the slot is kept, and how many bytes it covers.
 const DIGEST_AT: usize = 160;
+
+/// Where a version 2 slot keeps its ML-KEM-1024 ciphertext.
+const KEM_CIPHERTEXT_AT: usize = 192;
+
+/// Where a version 2 slot keeps the public key's fingerprint, right after the
+/// ciphertext.
+const KEM_FINGERPRINT_AT: usize = KEM_CIPHERTEXT_AT + mlkem::CIPHERTEXT_BYTES;
+
+/// Where the part of a version 2 slot the second digest range covers ends.
+const KEM_END: usize = KEM_FINGERPRINT_AT + 32;
+
+/// The ML-KEM-1024 fields of a version 2 header.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct KemFields {
+    /// The ML-KEM-1024 ciphertext that carries the secret the key encryption
+    /// key is made from. One per database, shared by every file beside it.
+    pub ciphertext: Box<[u8; mlkem::CIPHERTEXT_BYTES]>,
+    /// The SHA3-256 of the public key the ciphertext was made for, which is
+    /// `H(ek)` in FIPS 203. It lets a wrong private key be named as wrong
+    /// before any work is done.
+    pub fingerprint: [u8; 32],
+}
 
 /// The fields of one header slot.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -63,6 +99,9 @@ pub struct Header {
     pub wrapped: [u8; 32],
     /// The tag over the wrapped data key.
     pub wrap_tag: [u8; 16],
+    /// The ML-KEM-1024 fields, present exactly when `kdf` is
+    /// [`KDF_MLKEM1024`].
+    pub kem: Option<KemFields>,
 }
 
 /// Copies `source` into `slot` at `at`, when it fits.
@@ -96,14 +135,36 @@ fn word(slot: &[u8], at: usize) -> u32 {
     u32::from_le_bytes(take(slot, at))
 }
 
+/// The SHA-256 a slot is checked with: bytes 0 to 160 for version 1, and for
+/// version 2 also the ciphertext and fingerprint.
+///
+/// @param slot - the slot bytes
+/// @param version - the slot's version
+fn slot_digest(slot: &[u8], version: u32) -> [u8; 32] {
+    let mut hash = Sha256::new();
+    hash.update(slot.get(..DIGEST_AT).unwrap_or(&[]));
+    if version == VERSION_KEM {
+        hash.update(slot.get(KEM_CIPHERTEXT_AT..KEM_END).unwrap_or(&[]));
+    }
+    hash.finish()
+}
+
 impl Header {
+    /// The format version this header is written with.
+    pub fn version(&self) -> u32 {
+        match self.kem {
+            Some(_) => VERSION_KEM,
+            None => VERSION,
+        }
+    }
+
     /// Encodes the fields that the wrapped key's associated data covers.
     ///
     /// Everything but the generation, the wrap and the digest: bytes 0 to 80.
     pub fn associated_data(&self) -> [u8; AAD_END] {
         let mut out = [0u8; AAD_END];
         put(&mut out, 0, &MAGIC);
-        put(&mut out, 8, &VERSION.to_le_bytes());
+        put(&mut out, 8, &self.version().to_le_bytes());
         put(&mut out, 12, &CIPHER_XCHACHA.to_le_bytes());
         put(&mut out, 16, &self.kdf.to_le_bytes());
         put(&mut out, 20, &self.iterations.to_le_bytes());
@@ -123,7 +184,11 @@ impl Header {
         put(&mut slot, 88, &self.wrap_nonce);
         put(&mut slot, 112, &self.wrapped);
         put(&mut slot, 144, &self.wrap_tag);
-        let digest = sha256(slot.get(..DIGEST_AT).unwrap_or(&[]));
+        if let Some(kem) = &self.kem {
+            put(&mut slot, KEM_CIPHERTEXT_AT, kem.ciphertext.as_slice());
+            put(&mut slot, KEM_FINGERPRINT_AT, &kem.fingerprint);
+        }
+        let digest = slot_digest(&slot, self.version());
         put(&mut slot, DIGEST_AT, &digest);
         slot
     }
@@ -136,13 +201,24 @@ impl Header {
         if take::<8>(slot, 0) != MAGIC {
             return None;
         }
+        let version = word(slot, 8);
+        let kdf = word(slot, 16);
+        let known = match version {
+            VERSION => kdf != KDF_MLKEM1024,
+            VERSION_KEM => kdf == KDF_MLKEM1024,
+            _ => false,
+        };
+        if !known || word(slot, 12) != CIPHER_XCHACHA || slot.len() < KEM_END {
+            return None;
+        }
         let digest: [u8; 32] = take(slot, DIGEST_AT);
-        if sha256(slot.get(..DIGEST_AT)?) != digest {
+        if slot_digest(slot, version) != digest {
             return None;
         }
-        if word(slot, 8) != VERSION || word(slot, 12) != CIPHER_XCHACHA {
-            return None;
-        }
+        let kem = (version == VERSION_KEM).then(|| KemFields {
+            ciphertext: Box::new(take(slot, KEM_CIPHERTEXT_AT)),
+            fingerprint: take(slot, KEM_FINGERPRINT_AT),
+        });
         Some(Header {
             kdf: word(slot, 16),
             iterations: word(slot, 20),
@@ -155,6 +231,7 @@ impl Header {
             wrap_nonce: take(slot, 88),
             wrapped: take(slot, 112),
             wrap_tag: take(slot, 144),
+            kem,
         })
     }
 
@@ -241,7 +318,47 @@ mod tests {
             wrap_nonce: [0; 24],
             wrapped: [0; 32],
             wrap_tag: [0; 16],
+            kem: None,
         }
+    }
+
+    /// A version 2 header for these tests.
+    fn sample_kem() -> Header {
+        Header {
+            kdf: KDF_MLKEM1024,
+            iterations: 0,
+            kem: Some(KemFields {
+                ciphertext: Box::new([6; mlkem::CIPHERTEXT_BYTES]),
+                fingerprint: [8; 32],
+            }),
+            ..sample()
+        }
+    }
+
+    /// A version 2 slot round trips, a changed ciphertext or fingerprint byte
+    /// tears it, and a version 1 slot claiming the ML-KEM derivation is torn.
+    #[test]
+    fn a_kem_slot_round_trips_and_its_ciphertext_is_covered() {
+        let mut header = sample_kem();
+        header.wrap(&[9; 32], &[5; 32], [4; 24]);
+        let slot = header.encode();
+        assert_eq!(word(&slot, 8), VERSION_KEM);
+        let decoded = Header::decode(&slot).expect("the slot decodes");
+        assert_eq!(decoded, header);
+        assert_eq!(decoded.unwrap_key(&[9; 32]), Some([5; 32]));
+        for index in [
+            KEM_CIPHERTEXT_AT,
+            KEM_CIPHERTEXT_AT + 700,
+            KEM_FINGERPRINT_AT + 31,
+        ] {
+            let mut changed = slot.clone();
+            changed[index] ^= 1;
+            assert!(Header::decode(&changed).is_none(), "byte {index}");
+        }
+        let mut wrong = sample();
+        wrong.kdf = KDF_MLKEM1024;
+        assert!(Header::decode(&wrong.encode()).is_none());
+        assert!(Header::decode(&sample().encode()).is_some());
     }
 
     /// A slot decodes to what was encoded, and the key it wraps comes back

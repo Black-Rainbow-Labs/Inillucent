@@ -109,9 +109,10 @@ server migration from a command line without `--root`.
 
 ### `--key-file FILE`
 
-`--key-file FILE` serves an encrypted database. The file holds the key: a passphrase, or a raw key
-written `x'<64 hex digits>'`. `INILLUCENT_KEY` in the server's environment does the same. The agent
-never sees the key. No tool takes one, and `encrypt`, `decrypt` and `rekey` are not served. A server
+`--key-file FILE` serves an encrypted database. The file holds the key: a passphrase, a raw key
+written `x'<64 hex digits>'`, or an ML-KEM-1024 private key file from `inillucent keygen`.
+`INILLUCENT_KEY` in the server's environment does the same. The agent never sees the key. No tool
+takes one, and `encrypt`, `decrypt`, `rekey` and `keygen` are not served. A server
 started without the key of an encrypted database does not start, and says why on standard error.
 
 ```json

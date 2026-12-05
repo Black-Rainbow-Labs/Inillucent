@@ -120,7 +120,8 @@ let db = try Database(url: file, key: passphrase)
 ```
 
 The file and its log are encrypted with XChaCha20-Poly1305. A key of the form `x'<64 hex digits>'`
-is used as the raw key. Any other key is a passphrase. Opening the file with the wrong key, or with no
+is used as the raw key. The text of an ML-KEM-1024 private key file from `inillucent keygen` is a
+post quantum key pair. Any other key is a passphrase. Opening the file with the wrong key, or with no
 key, throws `InillucentError` with `.corrupt`. Keep the key in the Keychain, and do not put it in
 the app's code.
 

@@ -89,10 +89,10 @@ The Python conformance runner prints the size of the table when it finishes:
 
 ```
 $ python drivers/bindings/python/run_conformance.py
-57 capabilities reported
+58 capabilities reported
 ```
 
-The 57 rows are 43 `yes`, 2 `partial` and 12 `no`. The two `partial` rows are:
+The 58 rows are 44 `yes`, 2 `partial` and 12 `no`. The two `partial` rows are:
 
 | Capability | Why it is `partial` |
 |---|---|
@@ -250,7 +250,10 @@ it costs.
 | Python over the C library | `inillucent.Database(path, key="...")` |
 | npm, Go, PHP and the Python package | a `key` option. The package passes it to the command line in the `INILLUCENT_KEY` environment variable |
 
-`x'<64 hex digits>'` is a raw 32 byte key and any other text is a passphrase. A wrong key, a key for
+`x'<64 hex digits>'` is a raw 32 byte key, the text of a file `inillucent keygen` wrote is an
+ML-KEM-1024 private or public key, and any other text is a passphrase. A public key creates and
+writes an encrypted database that only its private key opens. `EncryptionKey::generate_ml_kem()`
+makes a key pair in Rust, and `public_part()` returns its public key. A wrong key, a key for
 a plaintext file and no key for an encrypted file all fail with the status `corrupt`
 (`INILLUCENT_CORRUPT`), which is what SQLite answers for a file it cannot read as a database.
 

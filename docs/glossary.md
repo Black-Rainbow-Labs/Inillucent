@@ -65,7 +65,9 @@ If a word on another page is not here and should be, add it.
 | **`synchronous`** | The pragma that decides how often a commit calls fsync. `FULL` waits for the disk on every commit, and `OFF` never waits. |
 | **Transaction** | A group of statements that all take effect or none do. `BEGIN` starts one, `COMMIT` keeps its changes and `ROLLBACK` discards them. In the Rust driver a [`Transaction`](../drivers/README.md) is a value, and dropping it rolls the transaction back. |
 | **Encryption at rest** | Storing a database so that its files are unreadable without a key. inillucent encrypts the database file, the log and the journals with XChaCha20-Poly1305 when a database is opened with a key. See [Encryption at rest](encryption.md). |
-| **Key** | What an encrypted database is opened with: a passphrase, or 32 raw bytes written as `x'` followed by 64 hex digits and `'`. |
+| **Key** | What an encrypted database is opened with: a passphrase, 32 raw bytes written as `x'` followed by 64 hex digits and `'`, or an ML-KEM-1024 private key. |
+| **ML-KEM-1024** | The post quantum key encapsulation of FIPS 203, and the one NSA's CNSA 2.0 requires. A public key makes a random secret and a ciphertext that carries it, and only the matching private key gets the secret back. `inillucent keygen` makes a key pair. See [Encryption at rest](encryption.md#encrypt-for-a-post-quantum-key-pair). |
+| **Post quantum** | Not broken by a quantum computer. RSA and elliptic curve keys are broken by one; ML-KEM and 256 bit symmetric keys are not. |
 | **Rekey** | Changing the key an encrypted database is encrypted with. `PRAGMA rekey` and `inillucent rekey` do it, and rewrite one header per file. |
 | **Undo** | Putting back the old contents of what a transaction changed, when the transaction rolls back. |
 | **WAL** | Write ahead log. A file the engine appends a record to before it changes the database file. The record reaches the disk before the page does, so a crash can always be repaired from the log. inillucent's log files sit beside the database and are named `<database>-wal.NNNNNNNNNN`. |

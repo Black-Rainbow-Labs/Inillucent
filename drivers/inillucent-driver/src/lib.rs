@@ -187,7 +187,7 @@ pub use inillucent_engine::readonly;
 /// encrypted database file is encrypted in.
 pub use inillucent_engine::connect::PAGE_SIZE;
 /// What `PRAGMA encryption` answers for an encrypted database.
-pub use inillucent_engine::encryption::CIPHER_NAME;
+pub use inillucent_engine::encryption::{cipher_name, CIPHER_NAME, ML_KEM_CIPHER_NAME};
 /// The key an encrypted database is opened with: a passphrase, or 32 raw
 /// bytes. See [`OpenOptions::key`].
 pub use inillucent_engine::EncryptionKey;

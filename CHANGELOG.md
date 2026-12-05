@@ -8,6 +8,21 @@ the shell, the MCP server, the migration tool, the C ABI library, and the Go,
 npm, PyPI and Composer wrappers are all one number. `tools/doc-facts/check.mjs`
 fails the build when any copy of it disagrees.
 
+## Unreleased
+
+**Post quantum encryption with ML-KEM-1024 key pairs.** `inillucent keygen <name>` writes
+`<name>.private.key` and `<name>.public.key`, an ML-KEM-1024 key pair. ML-KEM-1024 is the key
+encapsulation of FIPS 203 and the one NSA's CNSA 2.0 requires; NIST deprecates RSA and elliptic
+curve keys after 2030. A database created or opened with the private key file is encrypted for the
+key pair, and `PRAGMA encryption` answers `xchacha20-poly1305+ml-kem-1024`. The public key file
+alone writes an encrypted database with `encrypt`, `backup`, `VACUUM INTO` and `rekey`, and only the
+private key opens it. A key file is given wherever a key already is: `--key-file`,
+`INILLUCENT_KEY`, the shell's `-key-file`, `ATTACH ... KEY`, `PRAGMA rekey`, the C library and every
+driver. ML-KEM-1024 is written in this repository and passes every ML-KEM-1024 case of NIST's ACVP
+test vectors. A database encrypted for a key pair has a version 2 file header, which earlier
+releases refuse as damaged. Passphrases and raw keys are unchanged. `inillucent capabilities` lists
+`post_quantum_encryption`. See [Encryption at rest](docs/encryption.md#encrypt-for-a-post-quantum-key-pair).
+
 ## 2.10.3, 2 December 2026
 
 **Two processes that create tables in one file at the same moment no longer give two tables one

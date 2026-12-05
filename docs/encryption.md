@@ -3,7 +3,7 @@
 A database opened with a key is encrypted on the disk. The database file, its log and its journals
 hold ciphertext, and a byte changed by somebody without the key is found on the next read. This
 page shows how to create and open an encrypted database, how to give the key to each program and
-driver, what is encrypted, and what it costs.
+driver, how to encrypt a database for a post quantum key pair, what is encrypted, and what it costs.
 
 ## Terms used on this page
 
@@ -16,6 +16,10 @@ driver, what is encrypted, and what it costs.
 | **XChaCha20-Poly1305** | The cipher. It encrypts a block of data and adds a 16 byte tag that fails when any byte of the block or the tag has changed |
 | **Unit** | The block of plaintext encrypted together. In the database file a unit is one page |
 | **Rekey** | Changing the key a database is encrypted with |
+| **ML-KEM-1024** | The post quantum key encapsulation of FIPS 203, and the one NSA's CNSA 2.0 requires. A public key makes a random secret and a ciphertext that carries it, and only the private key gets the secret back |
+| **Key pair** | An ML-KEM-1024 private key and its public key. `inillucent keygen` writes one as two files |
+| **Private key** | `ml-kem-1024-private:` followed by 128 hex digits. It creates and opens a database encrypted for its key pair |
+| **Public key** | `ml-kem-1024-public:` followed by 3,136 hex digits. It creates an encrypted database, and it cannot open one |
 
 Other terms are in [the glossary](glossary.md).
 
@@ -105,6 +109,48 @@ the command returns.
 Each header is kept in two copies. A rekey writes one copy and syncs it, then writes the other
 copy and syncs it, so a crash during a rekey leaves a file that one of the two keys opens.
 
+## Encrypt for a post quantum key pair
+
+```sh
+inillucent keygen team                       # writes team.private.key and team.public.key
+inillucent --key-file team.private.key create app.rdb
+inillucent --db app.rdb --key-file team.private.key exec "CREATE TABLE note (body TEXT)"
+inillucent --db app.rdb --key-file team.private.key query "PRAGMA encryption"   # xchacha20-poly1305+ml-kem-1024
+inillucent --db plain.rdb --key-file team.public.key encrypt sealed.rdb         # needs only the public key
+inillucent --db sealed.rdb --key-file team.private.key query "SELECT count(*) FROM note"
+```
+
+`inillucent keygen <name>` writes an ML-KEM-1024 key pair to `<name>.private.key` and
+`<name>.public.key`. It refuses to replace either file, because a replaced private key locks its
+owner out of every database encrypted for it. On macOS and Linux the private key file is created
+readable by its owner only. `keygen` runs from the command line only. No MCP tool makes a key.
+
+A key pair file is used wherever a key is given: `--key-file`, `INILLUCENT_KEY`,
+`INILLUCENT_KEY_FILE`, `-key-file` on the shell, `ATTACH ... KEY`, `PRAGMA rekey`, the C library
+and every driver's key option. The text in the file is the key, so nothing else changes.
+
+**The public key writes and cannot read.** A machine that holds only `team.public.key` can run
+`inillucent encrypt`, `backup`, `VACUUM INTO` and `rekey`, and only the holder of
+`team.private.key` can open what it wrote. That is how a server writes encrypted backups that the
+server itself cannot read afterwards. Opening an existing database with the public key fails and
+says to use the private key.
+
+**Why ML-KEM-1024.** The pages are encrypted with XChaCha20-Poly1305 under a 256 bit key, which
+keeps about 128 bits of security against a quantum computer. A passphrase or a raw key therefore
+needs no change. A public key is different: the RSA and elliptic curve algorithms in common use
+today are broken by a large quantum computer, and data encrypted to one today can be recorded and
+read later. NIST deprecates those algorithms after 2030 and disallows them after 2035, and NSA's
+CNSA 2.0 requires ML-KEM-1024 for key establishment. Inillucent's only public key option is
+ML-KEM-1024.
+
+Move an existing database to a key pair with `rekey`, which needs only the public key:
+
+```sh
+inillucent --db app.rdb --key-file app.key rekey --new-key-file team.public.key
+```
+
+`inillucent capabilities` lists `post_quantum_encryption` as `yes`.
+
 ## Attach an encrypted database
 
 ```sql
@@ -112,6 +158,7 @@ ATTACH 'other.rdb' AS other KEY 'the other passphrase';
 ATTACH 'same.rdb' AS same;                      -- the connection's own key
 ATTACH 'plain.rdb' AS plain KEY '';             -- a plaintext file
 ATTACH 'raw.rdb' AS raw KEY "x'2dd29ca851e7b56e4697b0e1f08507293d761a05ce4d1b628663f411a8086d99'";
+ATTACH 'team.rdb' AS team KEY 'ml-kem-1024-private:<the 128 hex digits of team.private.key>';
 ```
 
 These are SQLCipher's rules. With no `KEY` clause, an attachment is opened with the key of the
@@ -121,7 +168,7 @@ connection, which is no key for a plaintext connection.
 
 | Pragma | What it does |
 |---|---|
-| `PRAGMA encryption` | answers `xchacha20-poly1305` for an encrypted database and `none` otherwise. It answers for the database the qualifier names, so `PRAGMA aux.encryption` reports the attached database `aux` and `PRAGMA main.encryption` reports the main one. It cannot be set: `PRAGMA encryption = 'x'` fails and says so |
+| `PRAGMA encryption` | answers `xchacha20-poly1305` for a database encrypted with a passphrase or a raw key, `xchacha20-poly1305+ml-kem-1024` for one encrypted for an ML-KEM-1024 key pair, and `none` otherwise. It answers for the database the qualifier names, so `PRAGMA aux.encryption` reports the attached database `aux` and `PRAGMA main.encryption` reports the main one. It cannot be set: `PRAGMA encryption = 'x'` fails and says so |
 | `PRAGMA rekey = 'new key'` | changes the key of an encrypted database. It fails inside a transaction and on a read only connection |
 | `PRAGMA key = '...'` | refused. In SQLCipher it is the first statement of a connection. Here the key is given when the database is opened, because opening reads the file |
 
@@ -151,6 +198,11 @@ command line and the shell, and `crates/inillucent-compat/tests/e2e/mcp_session.
 | a plaintext database opened with a key | 1 | `corrupt` | `this database is not encrypted, so it cannot be opened with a key. ...` |
 | the wrong key | 1 | `corrupt` | `file is not a database, or the key is wrong` |
 | a page changed by somebody without the key | 1 | `corrupt` | the page fails its checksum, as a damaged page does |
+| an ML-KEM-1024 public key opens a database | 1 | `corrupt` | `an ML-KEM-1024 public key can write an encrypted database but cannot open one. Open it with the private key` |
+| the private key of another key pair | 1 | `corrupt` | `this database was encrypted for a different ML-KEM-1024 key` |
+| a passphrase or raw key opens a database encrypted for a key pair | 1 | `corrupt` | `this database was encrypted for an ML-KEM-1024 public key. Open it with the matching private key` |
+| a private key opens a database encrypted with a passphrase or raw key | 1 | `corrupt` | `this database was encrypted with a passphrase or a raw key, not an ML-KEM-1024 key` |
+| a key file that starts like an ML-KEM-1024 key and is damaged | 1 | `syntax` | `the ML-KEM-1024 private key must be ml-kem-1024-private: followed by 128 hex digits`. No file is created |
 
 `corrupt` is the status SQLite and SQLCipher give a file they cannot read as a database, so a
 binding that already handles it needs no change. Over the C library the status is
@@ -181,16 +233,24 @@ it changes how it reads or writes. The engine sees plaintext at the offsets it w
    is and rebuilds it from the log. The log and the journal keep two copies of each unit and
    rewrite them in turn, so a crash in the middle of an append never destroys a record an earlier
    commit made durable.
-4. **Crash tests.** `crates/inillucent-compat/tests/durability/encrypted_crash.rs` cuts the power at
+4. **Key pairs.** For an ML-KEM-1024 key, the database's header also holds one ML-KEM-1024
+   ciphertext, made from the public key when the database was created. The private key turns that
+   ciphertext back into a secret, and the key that wraps the data key is made from the secret with
+   HMAC-SHA256. The header of such a file is version 2. A release from before key pairs reads a
+   version 2 header as damaged and refuses the file.
+5. **Crash tests.** `crates/inillucent-compat/tests/durability/encrypted_crash.rs` cuts the power at
    every step of a commit and of a checkpoint on a simulated disk that tears and garbles unsynced
    sectors, in `delete` and `wal` mode, and checks that every cut recovers to the old state or the
    new one, and that an acknowledged commit is never lost.
 
 The design, and why the page format did not change, is in
-[`tasks/task-2142-encryption-at-rest-tdd.md`](../tasks/task-2142-encryption-at-rest-tdd.md).
+[`tasks/task-2142-encryption-at-rest-tdd.md`](../tasks/task-2142-encryption-at-rest-tdd.md). The
+key pair design is in
+[`tasks/task-3244-post-quantum-encryption-tdd.md`](../tasks/task-3244-post-quantum-encryption-tdd.md).
 
 The cryptography is written in this repository and checked against the published test vectors of
-each standard. [The dependency policy](dependency-policy.md#code-that-is-first-party-on-purpose)
+each standard. ML-KEM-1024 passes every ML-KEM-1024 case of NIST's ACVP test vectors: 25 key
+generations, 25 encapsulations, 10 decapsulations and 20 key checks. [The dependency policy](dependency-policy.md#code-that-is-first-party-on-purpose)
 says why.
 
 ## What it costs
@@ -215,6 +275,13 @@ their two slots. A checkpoint removes the log it has folded.
 
 A passphrase costs about 200 ms each time a database is opened, which is PBKDF2 doing its job. A
 raw key from a key manager has no such cost.
+
+An ML-KEM-1024 private key costs no time that can be measured from the outside. On 2026-12-04, on
+an Apple Silicon MacBook Pro with other builds running, `SELECT 1` through the command line took 7
+to 8 ms with a raw key and 7 to 8 ms with an ML-KEM-1024 private key, eight runs each. Opening
+makes the key pair from its seed and decapsulates one ciphertext. Creating a database encapsulates
+once. The ML-KEM ciphertext and the key's fingerprint, 1,600 bytes, go in the 4,096 byte header
+slots every encrypted file already has, so a file encrypted for a key pair is the same size.
 
 ## What it does not protect
 

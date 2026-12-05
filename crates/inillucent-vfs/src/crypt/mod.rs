@@ -13,6 +13,11 @@
 //! - **One data key per database**, random, stored in each file's header
 //!   wrapped under a key encryption key made from the caller's key. A wrong
 //!   key fails one tag check on the header, before any page is read.
+//! - **Four kinds of key** (`key.rs`): a passphrase, a raw key, and since
+//!   task-3244 an ML-KEM-1024 private or public key. An ML-KEM-1024 database
+//!   keeps one ML-KEM ciphertext in each header, and the secret it carries
+//!   makes the key encryption key, so the data key is protected by a post
+//!   quantum key encapsulation instead of a shared secret.
 //! - **Units.** The database file encrypts each page as one unit, with its
 //!   trailer in a sector of its own. Logs and journals keep two copies of each
 //!   4,032 byte unit and rewrite them in turn, so a torn rewrite never
@@ -24,20 +29,21 @@
 
 pub mod file;
 pub mod header;
+pub mod key;
 pub mod open;
 pub mod unit;
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
-use inillucent_base::crypt::{kdf, SecretKey};
+use inillucent_base::crypt::SecretKey;
 
 use crate::contract::Vfs;
 use crate::error::VfsResult;
 use crate::os::system_randomness;
 
-use header::{KDF_PBKDF2, KDF_RAW};
-pub use open::{probe, Probe};
+pub use key::EncryptionKey;
+pub use open::{probe, probe_header, Probe};
 
 /// The PBKDF2 iteration count a passphrase gets, which is OWASP's 2023
 /// figure for PBKDF2-HMAC-SHA256.
@@ -45,132 +51,6 @@ pub const DEFAULT_ITERATIONS: u32 = 600_000;
 
 /// The page size a new database file is created with when nobody says.
 pub const DEFAULT_PAGE: u32 = 32_768;
-
-/// What the caller gave as the key.
-#[derive(Clone)]
-enum Material {
-    /// A passphrase, and the PBKDF2 iteration count new files get.
-    Passphrase(Vec<u8>, u32),
-    /// A 32 byte key, used as the key encryption key directly.
-    Raw(SecretKey),
-}
-
-/// The key a database is encrypted with.
-///
-/// Either a passphrase, which PBKDF2 turns into a key, or 32 raw bytes. The
-/// text form `x'` followed by 64 hex digits and `'` is a raw key, which is
-/// SQLCipher's spelling; anything else is a passphrase.
-#[derive(Clone)]
-pub struct EncryptionKey {
-    /// The key itself.
-    material: Material,
-}
-
-impl std::fmt::Debug for EncryptionKey {
-    /// Says what kind of key it is and nothing else.
-    fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match &self.material {
-            Material::Passphrase(_, iterations) => {
-                write!(out, "EncryptionKey(passphrase, {iterations} iterations)")
-            }
-            Material::Raw(_) => out.write_str("EncryptionKey(raw)"),
-        }
-    }
-}
-
-impl Drop for Material {
-    /// Overwrites a passphrase with zeros. A raw key zeroes itself.
-    fn drop(&mut self) {
-        if let Material::Passphrase(text, _) = self {
-            text.fill(0);
-            std::hint::black_box(&text);
-        }
-    }
-}
-
-impl EncryptionKey {
-    /// A passphrase, stretched with PBKDF2 at [`DEFAULT_ITERATIONS`].
-    ///
-    /// @param text - the passphrase
-    pub fn passphrase(text: &str) -> EncryptionKey {
-        EncryptionKey::passphrase_with_iterations(text, DEFAULT_ITERATIONS)
-    }
-
-    /// A passphrase with a stated PBKDF2 iteration count for new files.
-    ///
-    /// An existing file keeps the count its header records. Tests use a small
-    /// count; an application should not.
-    ///
-    /// @param text - the passphrase
-    /// @param iterations - the work factor, at least one
-    pub fn passphrase_with_iterations(text: &str, iterations: u32) -> EncryptionKey {
-        EncryptionKey {
-            material: Material::Passphrase(text.as_bytes().to_vec(), iterations.max(1)),
-        }
-    }
-
-    /// A raw 32 byte key.
-    ///
-    /// @param bytes - the key
-    pub fn raw(bytes: [u8; 32]) -> EncryptionKey {
-        EncryptionKey {
-            material: Material::Raw(SecretKey::new(bytes)),
-        }
-    }
-
-    /// Reads a key from its text form: `x'<64 hex digits>'` is a raw key and
-    /// anything else is a passphrase.
-    ///
-    /// @param text - the key as a caller typed it
-    pub fn parse(text: &str) -> EncryptionKey {
-        let trimmed = text.trim();
-        let inner = trimmed
-            .strip_prefix("x'")
-            .or_else(|| trimmed.strip_prefix("X'"))
-            .and_then(|rest| rest.strip_suffix('\''));
-        if let Some(hex) = inner {
-            let bytes = inillucent_base::crypt::hex_bytes(hex);
-            if hex.len() == 64 && bytes.len() == 32 {
-                return EncryptionKey::raw(inillucent_base::crypt::from_hex(hex));
-            }
-        }
-        EncryptionKey::passphrase(text)
-    }
-
-    /// Reports whether this key is empty, which means "no encryption" to
-    /// `ATTACH ... KEY ''` and `PRAGMA rekey = ''`.
-    pub fn is_empty(&self) -> bool {
-        matches!(&self.material, Material::Passphrase(text, _) if text.is_empty())
-    }
-
-    /// Makes the key encryption key for a header's derivation, or `None` when
-    /// this key cannot be the one the header was made with.
-    ///
-    /// @param kdf - the header's key derivation code
-    /// @param salt - its salt
-    /// @param iterations - its iteration count
-    fn key_encryption_key(&self, kdf: u32, salt: &[u8; 16], iterations: u32) -> Option<SecretKey> {
-        match (&self.material, kdf) {
-            (Material::Raw(key), KDF_RAW) => Some(key.clone()),
-            (Material::Passphrase(text, _), KDF_PBKDF2) => {
-                let mut out = [0u8; 32];
-                kdf::pbkdf2_sha256(text, salt, iterations, &mut out);
-                let key = SecretKey::new(out);
-                out.fill(0);
-                Some(key)
-            }
-            _ => None,
-        }
-    }
-
-    /// The derivation code and iteration count a new file gets.
-    fn derivation(&self) -> (u32, u32) {
-        match &self.material {
-            Material::Passphrase(_, iterations) => (KDF_PBKDF2, *iterations),
-            Material::Raw(_) => (KDF_RAW, 0),
-        }
-    }
-}
 
 /// State every file of one `CryptVfs` shares: nonces, randomness, a count
 /// of failed units, and the key temporary files use.
@@ -250,6 +130,8 @@ struct Context {
     salt: [u8; 16],
     /// The database id.
     database_id: [u8; 16],
+    /// The ML-KEM-1024 ciphertext and fingerprint, for an ML-KEM key.
+    kem: Option<header::KemFields>,
     /// The key encryption key made from the caller's key and the salt.
     kek: SecretKey,
     /// The data key.

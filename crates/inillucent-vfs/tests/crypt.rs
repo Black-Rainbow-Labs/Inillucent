@@ -420,3 +420,146 @@ fn rekey_moves_every_file_to_the_new_key() {
         assert_eq!(&out, b"kept across the rekey");
     }
 }
+
+/// Writes `text` at offset 0 of a new main file through `key`, then drops
+/// the file system, so only what is on the disk is left.
+fn write_through(inner: &Arc<dyn Vfs>, path: &DbPath, key: EncryptionKey, text: &[u8]) {
+    let crypt = CryptVfs::new(Arc::clone(inner), key).expect("made");
+    let file = crypt.open(path, OpenOptions::main_db()).expect("opens");
+    file.write_all_at(0, text).expect("writes");
+    file.sync(SyncMode::Full).expect("syncs");
+    assert!(crypt.uses_ml_kem());
+}
+
+/// Opens a main file through `key` and reads `length` bytes from offset 0.
+fn read_through(
+    inner: &Arc<dyn Vfs>,
+    path: &DbPath,
+    key: EncryptionKey,
+    length: usize,
+) -> Result<Vec<u8>, String> {
+    let crypt = CryptVfs::new(Arc::clone(inner), key).expect("made");
+    let file = crypt
+        .open(path, OpenOptions::main_db())
+        .map_err(|error| error.detail().to_string())?;
+    let mut out = vec![0u8; length];
+    file.read_exact_at(0, &mut out)
+        .map_err(|error| error.to_string())?;
+    Ok(out)
+}
+
+/// A file written with only the ML-KEM-1024 public key is opened by the
+/// private key, refused to the public key, to another key pair and to a
+/// passphrase, each with a sentence naming why, and holds no plaintext.
+#[test]
+fn an_ml_kem_public_key_writes_what_only_its_private_key_opens() {
+    let inner: Arc<dyn Vfs> = Arc::new(MemoryVfs::new());
+    let path = DbPath::from("/sealed.rdb");
+    let private = EncryptionKey::generate_ml_kem().expect("a key pair");
+    let public = private.public_part().expect("its public key");
+    write_through(
+        &inner,
+        &path,
+        public.clone(),
+        b"only the private key reads this",
+    );
+    assert!(!contains(
+        &raw_bytes(inner.as_ref(), &path),
+        b"only the private key"
+    ));
+
+    let read = read_through(&inner, &path, private.clone(), 31).expect("the private key opens it");
+    assert_eq!(read, b"only the private key reads this");
+
+    let refused = read_through(&inner, &path, public, 31).expect_err("refused");
+    assert!(
+        refused.contains("public key can write an encrypted database but cannot open one"),
+        "{refused}"
+    );
+    let other = EncryptionKey::generate_ml_kem().expect("another pair");
+    let refused = read_through(&inner, &path, other, 31).expect_err("refused");
+    assert!(
+        refused.contains("encrypted for a different ML-KEM-1024 key"),
+        "{refused}"
+    );
+    let phrase = EncryptionKey::passphrase_with_iterations("guess", 10);
+    let refused = read_through(&inner, &path, phrase, 31).expect_err("refused");
+    assert!(
+        refused.contains("Open it with the matching private key"),
+        "{refused}"
+    );
+
+    let (kdf, fingerprint) = inillucent_vfs::crypt::probe_header(inner.as_ref(), &path)
+        .expect("probes")
+        .expect("a header");
+    assert_eq!(kdf, inillucent_vfs::crypt::header::KDF_MLKEM1024);
+    assert!(fingerprint.is_some());
+    assert!(private.mismatch(kdf, fingerprint.as_ref()).is_none());
+}
+
+/// The private key written as text and read back opens what it wrote, and
+/// the encrypting layer passes the conformance suite with an ML-KEM key.
+#[test]
+fn an_ml_kem_private_key_text_opens_what_it_made() {
+    let private = EncryptionKey::generate_ml_kem().expect("a key pair");
+    let text = private.ml_kem_text().expect("text");
+    let inner: Arc<dyn Vfs> = Arc::new(MemoryVfs::new());
+    let path = DbPath::from("/kem.rdb");
+    write_through(&inner, &path, private, b"kept");
+    let read = read_through(&inner, &path, EncryptionKey::parse(&text), 4).expect("opens");
+    assert_eq!(read, b"kept");
+
+    let crypt =
+        CryptVfs::new(Arc::new(MemoryVfs::new()), EncryptionKey::parse(&text)).expect("made");
+    let report = conformance::run(&crypt, &DbPath::from("/kem"));
+    assert!(report.is_clean(), "{}", report.to_text());
+}
+
+/// A rekey moves a passphrase database to an ML-KEM-1024 public key and back
+/// to a passphrase, and each step's key is the only one that opens it.
+#[test]
+fn rekey_moves_between_a_passphrase_and_an_ml_kem_key() {
+    let inner: Arc<dyn Vfs> = Arc::new(MemoryVfs::new());
+    let main = DbPath::from("/move.rdb");
+    let log = DbPath::from("/move.rdb-wal.0000000001");
+    let phrase = EncryptionKey::passphrase_with_iterations("before", 10);
+    let private = EncryptionKey::generate_ml_kem().expect("a key pair");
+    let public = private.public_part().expect("its public key");
+    {
+        let crypt = CryptVfs::new(Arc::clone(&inner), phrase.clone()).expect("made");
+        for (path, kind) in [(&main, FileKind::MainDb), (&log, FileKind::Wal)] {
+            let file = crypt.open(path, OpenOptions::of_kind(kind)).expect("opens");
+            file.write_all_at(0, b"moved").expect("writes");
+        }
+        assert!(!crypt.uses_ml_kem());
+        crypt
+            .rekey(&[main.clone(), log.clone()], public)
+            .expect("rekeys to the public key");
+        assert!(crypt.uses_ml_kem());
+    }
+    assert!(read_through(&inner, &main, phrase.clone(), 5).is_err());
+    assert_eq!(
+        read_through(&inner, &main, private.clone(), 5).expect("opens"),
+        b"moved"
+    );
+    {
+        let crypt = CryptVfs::new(Arc::clone(&inner), private.clone()).expect("made");
+        let file = crypt
+            .open(&log, OpenOptions::of_kind(FileKind::Wal))
+            .expect("the log opens");
+        let mut out = [0u8; 5];
+        file.read_exact_at(0, &mut out).expect("reads");
+        assert_eq!(&out, b"moved");
+        drop(file);
+        let after = EncryptionKey::passphrase_with_iterations("after", 10);
+        crypt
+            .rekey(&[main.clone(), log.clone()], after)
+            .expect("rekeys back");
+    }
+    assert!(read_through(&inner, &main, private, 5).is_err());
+    let after = EncryptionKey::passphrase_with_iterations("after", 10);
+    assert_eq!(
+        read_through(&inner, &main, after, 5).expect("opens"),
+        b"moved"
+    );
+}

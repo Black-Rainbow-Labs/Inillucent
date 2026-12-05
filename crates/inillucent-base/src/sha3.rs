@@ -181,6 +181,153 @@ pub fn sha3_256(data: &[u8]) -> [u8; 32] {
     out
 }
 
+/// Returns the SHA3-512 digest split into its two 32 byte halves, which is the
+/// function ML-KEM calls `G`.
+///
+/// @param data - the message
+pub fn sha3_512_halves(data: &[u8]) -> ([u8; 32], [u8; 32]) {
+    let digest = sha3(data, 512);
+    let mut first = [0u8; 32];
+    let mut second = [0u8; 32];
+    for (slot, byte) in first.iter_mut().zip(digest.iter()) {
+        *slot = *byte;
+    }
+    for (slot, byte) in second.iter_mut().zip(digest.iter().skip(32)) {
+        *slot = *byte;
+    }
+    (first, second)
+}
+
+/// The rate of SHAKE128 in bytes.
+const SHAKE128_RATE: usize = 168;
+
+/// The rate of SHAKE256 in bytes.
+const SHAKE256_RATE: usize = 136;
+
+/// SHAKE128 or SHAKE256, the two extendable output functions of FIPS 202.
+///
+/// ML-KEM (`crypt::mlkem`) samples its public matrix from SHAKE128 and its
+/// noise from SHAKE256. Feed the input with [`Shake::update`], then read as
+/// many bytes as are wanted with [`Shake::squeeze`]; the first squeeze pads
+/// and absorbs the last block.
+pub struct Shake {
+    /// The sponge.
+    state: [u64; 25],
+    /// How many bytes are absorbed or squeezed per permutation.
+    rate: usize,
+    /// The partial block not yet absorbed.
+    pending: Vec<u8>,
+    /// Whether the input has been padded and squeezing has begun.
+    squeezing: bool,
+    /// The block being squeezed.
+    block: [u8; SHAKE128_RATE],
+    /// How many bytes of `block` have been read.
+    read: usize,
+}
+
+impl Shake {
+    /// Returns a SHAKE128 sponge.
+    pub fn shake128() -> Shake {
+        Shake::with_rate(SHAKE128_RATE)
+    }
+
+    /// Returns a SHAKE256 sponge.
+    pub fn shake256() -> Shake {
+        Shake::with_rate(SHAKE256_RATE)
+    }
+
+    /// Returns a sponge with the given rate.
+    ///
+    /// @param rate - the rate in bytes, 168 or 136
+    fn with_rate(rate: usize) -> Shake {
+        Shake {
+            state: [0u64; 25],
+            rate,
+            pending: Vec::new(),
+            squeezing: false,
+            block: [0u8; SHAKE128_RATE],
+            read: 0,
+        }
+    }
+
+    /// Feeds input bytes in. Input given after the first squeeze is ignored,
+    /// because FIPS 202 has no way to absorb more once output was read.
+    ///
+    /// @param data - the next piece of the input
+    pub fn update(&mut self, data: &[u8]) {
+        if self.squeezing {
+            return;
+        }
+        self.pending.extend_from_slice(data);
+        let mut offset = 0usize;
+        while offset.saturating_add(self.rate) <= self.pending.len() {
+            if let Some(block) = self.pending.get(offset..offset.saturating_add(self.rate)) {
+                absorb(&mut self.state, block);
+            }
+            keccak_f(&mut self.state);
+            offset = offset.saturating_add(self.rate);
+        }
+        self.pending.drain(..offset);
+    }
+
+    /// Pads and absorbs the last block, then fills the first output block.
+    fn start_squeezing(&mut self) {
+        let mut last = vec![0u8; self.rate];
+        for (slot, byte) in last.iter_mut().zip(self.pending.iter()) {
+            *slot = *byte;
+        }
+        // The SHAKE domain separator 1111, then the last bit of the pad.
+        if let Some(slot) = last.get_mut(self.pending.len()) {
+            *slot = 0x1f;
+        }
+        if let Some(slot) = last.get_mut(self.rate.saturating_sub(1)) {
+            *slot |= 0x80;
+        }
+        self.pending.fill(0);
+        self.pending.clear();
+        absorb(&mut self.state, &last);
+        keccak_f(&mut self.state);
+        self.squeezing = true;
+        self.fill_block();
+    }
+
+    /// Copies the rate part of the state into the output block.
+    fn fill_block(&mut self) {
+        let lanes = self.rate / 8;
+        for (index, chunk) in self.block.chunks_exact_mut(8).take(lanes).enumerate() {
+            chunk.copy_from_slice(&lane(&self.state, index).to_le_bytes());
+        }
+        self.read = 0;
+    }
+
+    /// Fills `output` with the next bytes of the output stream.
+    ///
+    /// @param output - where to write them
+    pub fn squeeze(&mut self, output: &mut [u8]) {
+        if !self.squeezing {
+            self.start_squeezing();
+        }
+        for slot in output.iter_mut() {
+            if self.read >= self.rate {
+                keccak_f(&mut self.state);
+                self.fill_block();
+            }
+            *slot = self.block.get(self.read).copied().unwrap_or(0);
+            self.read = self.read.saturating_add(1);
+        }
+    }
+}
+
+impl Drop for Shake {
+    /// Overwrites the sponge, which can hold key material, with zeros.
+    fn drop(&mut self) {
+        self.state = [0u64; 25];
+        self.block = [0u8; SHAKE128_RATE];
+        self.pending.fill(0);
+        std::hint::black_box(&self.state);
+    }
+}
+
 /// Exclusive-ors one rate-sized block into the state.
 fn absorb(state: &mut [u64; 25], block: &[u8]) {
     for (index, chunk) in block.chunks_exact(8).enumerate() {
@@ -356,6 +503,49 @@ mod tests {
             sponge.update(piece);
         }
         assert_eq!(sponge.finish(), whole);
+    }
+
+    /// SHAKE128 and SHAKE256 match the FIPS 202 example values for an empty
+    /// input, and a long squeeze read in pieces matches one read whole, which
+    /// crosses a block boundary.
+    #[test]
+    fn shake_matches_its_published_vectors() {
+        let mut out = [0u8; 32];
+        Shake::shake128().squeeze(&mut out);
+        assert_eq!(
+            hex(&out),
+            "7f9c2ba4e88f827d616045507605853ed73b8093f6efbc88eb1a6eacfa66ef26"
+        );
+        let mut out = [0u8; 64];
+        Shake::shake256().squeeze(&mut out);
+        assert_eq!(
+            hex(&out),
+            "46b9dd2b0ba88d13233b3feb743eeb243fcd52ea62b81b82b50c27646ed5762fd75dc4ddd8c0f200cb05019d67b592f6fc821c49479ab48640292eacb3b7c4be"
+        );
+        let mut whole = [0u8; 500];
+        let mut sponge = Shake::shake128();
+        sponge.update(b"abc");
+        sponge.squeeze(&mut whole);
+        let mut pieces = Shake::shake128();
+        pieces.update(b"a");
+        pieces.update(b"bc");
+        let mut joined = Vec::new();
+        for size in [1usize, 166, 3, 200, 130] {
+            let mut part = vec![0u8; size];
+            pieces.squeeze(&mut part);
+            joined.extend(part);
+        }
+        assert_eq!(joined, whole.to_vec());
+        assert_eq!(hex(&whole[..16]), "5881092dd818bf5cf8a3ddb793fbcba7");
+    }
+
+    /// SHA3-512's two halves are the digest, split.
+    #[test]
+    fn sha3_512_halves_split_the_digest() {
+        let (first, second) = sha3_512_halves(b"abc");
+        let mut joined = first.to_vec();
+        joined.extend(second);
+        assert_eq!(joined, sha3(b"abc", 512));
     }
 
     /// Only the four published widths are widths.

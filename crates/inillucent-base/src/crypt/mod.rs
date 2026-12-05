@@ -14,10 +14,12 @@
 //! | [`poly1305`] | the Poly1305 one time authenticator |
 //! | [`aead`] | ChaCha20-Poly1305 and XChaCha20-Poly1305 |
 //! | [`kdf`] | HMAC-SHA256 and PBKDF2-HMAC-SHA256 |
+//! | [`mlkem`] | ML-KEM-1024, the post quantum key encapsulation of FIPS 203 |
 
 pub mod aead;
 pub mod chacha;
 pub mod kdf;
+pub mod mlkem;
 pub mod poly1305;
 
 /// A 256 bit key that is overwritten with zeros when it is dropped.

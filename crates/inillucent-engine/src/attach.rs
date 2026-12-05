@@ -149,7 +149,7 @@ impl ImportedDatabase {
             };
             let held = path.as_path().to_path_buf();
             keyed = key.is_some();
-            crate::encryption::check_the_file_matches_the_key(&held, keyed)?;
+            crate::encryption::check_the_file_matches_the_key(&held, key.as_ref())?;
             let vfs = crate::encryption::file_system(key, self.storage.page_size)?;
             (vfs, path, Some(held))
         };

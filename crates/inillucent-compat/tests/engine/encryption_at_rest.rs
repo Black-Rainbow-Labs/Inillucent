@@ -534,3 +534,184 @@ fn integer_of(database: &Database, sql: &str) -> i64 {
         other => panic!("{sql}: {other:?}"),
     }
 }
+
+/// A new ML-KEM-1024 key pair's private key and public key, in text form.
+fn ml_kem_pair() -> (String, String) {
+    let private = EncryptionKey::generate_ml_kem().expect("a key pair");
+    let public = private.public_part().expect("its public key");
+    (
+        private.ml_kem_text().expect("text"),
+        public.ml_kem_text().expect("text"),
+    )
+}
+
+/// Returns the message an open with `key` fails with.
+///
+/// @param path - the file
+/// @param key - the key text
+fn refusal_of(path: &Path, key: &str) -> String {
+    match Database::open_encrypted(path, EncryptionKey::parse(key)) {
+        Ok(_) => panic!("the open was meant to fail"),
+        Err(error) => {
+            assert_eq!(error.code(), PrimaryCode::NotADb, "{error}");
+            error.message().to_string()
+        }
+    }
+}
+
+/// **The post quantum headline (task-3244).** A database encrypted for an
+/// ML-KEM-1024 key pair keeps no row on the disk in plaintext, in its file or
+/// its log, reopens with the private key through every index, and says so in
+/// `PRAGMA encryption`.
+#[test]
+fn an_ml_kem_database_keeps_nothing_in_plaintext() {
+    let dir = directory("ml-kem");
+    let path = dir.join("vault.rdb");
+    let (private, _) = ml_kem_pair();
+    let database = open(&path, &private);
+    run(&database, "PRAGMA journal_mode = wal");
+    fill(&database);
+    assert_no_plaintext(&dir);
+    assert_eq!(
+        rows(&database, "PRAGMA encryption"),
+        vec![vec![OwnedDatum::Text(
+            b"xchacha20-poly1305+ml-kem-1024".to_vec()
+        )]]
+    );
+    drop(database);
+    assert_no_plaintext(&dir);
+    let database = open(&path, &private);
+    assert_eq!(count(&database), (200, 200, 7));
+    assert_eq!(
+        rows(&database, "PRAGMA integrity_check"),
+        vec![vec![OwnedDatum::Text(b"ok".to_vec())]]
+    );
+    drop(database);
+}
+
+/// The public key, another key pair, a passphrase and a raw key are each
+/// refused by an ML-KEM-1024 database with a sentence that names the fix,
+/// and a private key is refused by a raw key database.
+#[test]
+fn an_ml_kem_database_refuses_every_other_key() {
+    let dir = directory("ml-kem-refusals");
+    let path = dir.join("locked.rdb");
+    let (private, public) = ml_kem_pair();
+    let database = open(&path, &private);
+    run(&database, "CREATE TABLE t (x); INSERT INTO t VALUES (1);");
+    drop(database);
+    let (other, _) = ml_kem_pair();
+    assert!(refusal_of(&path, &public)
+        .contains("public key can write an encrypted database but cannot open one"));
+    assert!(refusal_of(&path, &other).contains("encrypted for a different ML-KEM-1024 key"));
+    assert!(refusal_of(&path, "a passphrase").contains("Open it with the matching private key"));
+    assert!(refusal_of(&path, KEY_A).contains("Open it with the matching private key"));
+    let raw = dir.join("raw.rdb");
+    drop(open(&raw, KEY_A));
+    assert!(refusal_of(&raw, &private).contains("not an ML-KEM-1024 key"));
+    let damaged = "ml-kem-1024-private:0011";
+    let refused = Database::open_encrypted(dir.join("new.rdb"), EncryptionKey::parse(damaged))
+        .err()
+        .expect("a damaged key is refused");
+    assert!(refused.message().contains("128 hex digits"), "{refused}");
+    assert!(
+        !dir.join("new.rdb").exists(),
+        "a damaged key created a file"
+    );
+}
+
+/// The public key alone writes an encrypted copy with `export_to` and with
+/// `VACUUM INTO`, and moves a database to itself with a rekey. Only the
+/// private key opens any of them afterwards.
+#[test]
+fn the_public_key_alone_writes_what_only_the_private_key_reads() {
+    let dir = directory("ml-kem-public");
+    let (private, public) = ml_kem_pair();
+    let plain = Database::open(dir.join("plain.rdb")).expect("opens");
+    fill(&plain);
+    plain
+        .export_to(dir.join("sealed.rdb"), Some(EncryptionKey::parse(&public)))
+        .expect("the public key writes an encrypted copy");
+    drop(plain);
+    let sealed = open(&dir.join("sealed.rdb"), &private);
+    assert_eq!(count(&sealed), (200, 200, 7));
+    drop(sealed);
+    assert!(refusal_of(&dir.join("sealed.rdb"), &public).contains("cannot open one"));
+
+    let phrase = EncryptionKey::passphrase_with_iterations("before", 10);
+    let moving = Database::open_encrypted(dir.join("moving.rdb"), phrase).expect("opens");
+    fill(&moving);
+    run(
+        &moving,
+        &format!("VACUUM INTO '{}'", dir.join("copy.rdb").display()),
+    );
+    moving
+        .rekey(EncryptionKey::parse(&public))
+        .expect("the rekey to the public key");
+    assert_eq!(
+        count(&moving),
+        (200, 200, 7),
+        "the connection keeps working after the rekey"
+    );
+    run(
+        &moving,
+        &format!("INSERT INTO note (body) VALUES ('{SECRET} after')"),
+    );
+    drop(moving);
+    let moved = open(&dir.join("moving.rdb"), &private);
+    assert_eq!(
+        rows(&moved, "SELECT count(*) FROM note"),
+        vec![vec![OwnedDatum::Int(201)]]
+    );
+    drop(moved);
+    let copy = Database::open_encrypted(
+        dir.join("copy.rdb"),
+        EncryptionKey::passphrase_with_iterations("before", 10),
+    )
+    .expect("VACUUM INTO keeps the connection's key");
+    assert_eq!(count(&copy), (200, 200, 7));
+    drop(copy);
+    for (name, bytes) in every_file(&dir) {
+        if !name.starts_with("plain") {
+            assert!(
+                !contains(&bytes, b"swordfish"),
+                "{name} holds a row in plaintext"
+            );
+        }
+    }
+}
+
+/// An ML-KEM-1024 database attaches with its private key in the `KEY` clause,
+/// and `PRAGMA aux.encryption` names ML-KEM for it alone.
+#[test]
+fn attach_takes_an_ml_kem_key() {
+    let dir = directory("ml-kem-attach");
+    let (private, _) = ml_kem_pair();
+    let other = dir.join("other.rdb");
+    drop(open(&other, &private));
+    let database = open(&dir.join("main.rdb"), KEY_A);
+    run(
+        &database,
+        &format!(
+            "ATTACH '{}' AS aux KEY '{private}'; CREATE TABLE aux.t (x); INSERT INTO aux.t VALUES ('{SECRET}');",
+            other.display()
+        ),
+    );
+    assert_eq!(
+        rows(&database, "PRAGMA aux.encryption"),
+        vec![vec![OwnedDatum::Text(
+            b"xchacha20-poly1305+ml-kem-1024".to_vec()
+        )]]
+    );
+    assert_eq!(
+        rows(&database, "PRAGMA main.encryption"),
+        vec![vec![OwnedDatum::Text(b"xchacha20-poly1305".to_vec())]]
+    );
+    drop(database);
+    for (name, bytes) in every_file(&dir) {
+        assert!(
+            !contains(&bytes, SECRET.as_bytes()),
+            "{name} holds the row in plaintext"
+        );
+    }
+}

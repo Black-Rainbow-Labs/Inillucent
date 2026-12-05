@@ -21,15 +21,31 @@ use inillucent_base::{DbError, DbResult, PrimaryCode};
 use inillucent_sql::declare::argument_text;
 use inillucent_sql::directive::PragmaArgument;
 use inillucent_tree::datum::OwnedDatum;
-use inillucent_vfs::crypt::{probe, Probe};
+use inillucent_vfs::crypt::{probe, probe_header, Probe};
 use inillucent_vfs::{CryptVfs, DbPath, OsVfs, Vfs};
 
 pub use inillucent_vfs::EncryptionKey;
 
 use crate::{ImportedDatabase, Outcome};
 
-/// What `PRAGMA encryption` answers for an encrypted database.
+/// What `PRAGMA encryption` answers for a database encrypted with a
+/// passphrase or a raw key.
 pub const CIPHER_NAME: &str = "xchacha20-poly1305";
+
+/// What `PRAGMA encryption` answers for a database encrypted for an
+/// ML-KEM-1024 key pair (task-3244): the pages are XChaCha20-Poly1305 under a
+/// data key, and the data key is protected by ML-KEM-1024.
+pub const ML_KEM_CIPHER_NAME: &str = "xchacha20-poly1305+ml-kem-1024";
+
+/// Returns the name `PRAGMA encryption` gives a database encrypted with `key`.
+///
+/// @param key - the key
+pub fn cipher_name(key: &EncryptionKey) -> &'static str {
+    match key.is_ml_kem() {
+        true => ML_KEM_CIPHER_NAME,
+        false => CIPHER_NAME,
+    }
+}
 
 /// Builds the error a file that cannot be read as this database gets.
 ///
@@ -47,10 +63,23 @@ pub(crate) fn not_a_database(said: &str) -> DbError {
 ///
 /// A file that cannot be looked at is left for the open itself to report.
 ///
+/// **An ML-KEM-1024 key, or a file encrypted for one, is checked against the
+/// header too (task-3244).** A public key that cannot open anything, a
+/// private key for another key pair, and a passphrase given to a file that
+/// needs a private key each fail with a sentence that names the fix, rather
+/// than "the key is wrong".
+///
 /// @param path - the database file
-/// @param keyed - whether the caller gave a key
-pub(crate) fn check_the_file_matches_the_key(path: &Path, keyed: bool) -> DbResult<()> {
+/// @param key - the caller's key, if any
+pub(crate) fn check_the_file_matches_the_key(
+    path: &Path,
+    key: Option<&EncryptionKey>,
+) -> DbResult<()> {
+    let keyed = key.is_some();
     let looked = probe(&OsVfs::new(), &DbPath::new(path));
+    if let (Ok(Probe::Encrypted), Some(key)) = (&looked, key) {
+        check_the_key_kind(path, key)?;
+    }
     match (looked, keyed) {
         (Ok(Probe::Encrypted), false) => Err(not_a_database(
             "this database is encrypted. Open it with its key: --key-file, the INILLUCENT_KEY \
@@ -64,6 +93,22 @@ pub(crate) fn check_the_file_matches_the_key(path: &Path, keyed: bool) -> DbResu
     }
 }
 
+/// Refuses a key whose kind cannot open the encrypted file at `path`, when
+/// either the key or the file is ML-KEM-1024.
+///
+/// @param path - the encrypted database file
+/// @param key - the caller's key
+fn check_the_key_kind(path: &Path, key: &EncryptionKey) -> DbResult<()> {
+    let Ok(Some((kdf, fingerprint))) = probe_header(&OsVfs::new(), &DbPath::new(path)) else {
+        return Ok(());
+    };
+    let involves_ml_kem = key.is_ml_kem() || fingerprint.is_some();
+    match key.mismatch(kdf, fingerprint.as_ref()) {
+        Some(why) if involves_ml_kem => Err(not_a_database(why)),
+        _ => Ok(()),
+    }
+}
+
 /// Returns the file system a database is opened on: encrypting when there is
 /// a key, the operating system's when there is not.
 ///
@@ -73,6 +118,9 @@ pub(crate) fn file_system(key: Option<EncryptionKey>, page_size: usize) -> DbRes
     match key {
         None => Ok(Arc::new(OsVfs::new())),
         Some(key) => {
+            if let Some(why) = key.problem() {
+                return Err(refusal(why));
+            }
             let page = u32::try_from(page_size).unwrap_or(inillucent_vfs::crypt::DEFAULT_PAGE);
             let crypt = CryptVfs::new(Arc::new(OsVfs::new()), key)
                 .map_err(|error| error.into_db_error())?
@@ -181,6 +229,25 @@ impl ImportedDatabase {
         }
     }
 
+    /// Reports whether the database a qualifier names is encrypted for an
+    /// ML-KEM-1024 key.
+    ///
+    /// @param at - the attached database the pragma named, `None` for `main`
+    fn uses_ml_kem_at(&self, at: Option<usize>) -> bool {
+        let held = match at.unwrap_or(crate::MAIN) {
+            crate::MAIN => self
+                .storage
+                .vfs
+                .encryption()
+                .map(|crypt| crypt.uses_ml_kem()),
+            index => self
+                .session_state
+                .schema_at(index)
+                .and_then(|held| held.vfs.encryption().map(|crypt| crypt.uses_ml_kem())),
+        };
+        held.unwrap_or(false)
+    }
+
     /// `PRAGMA encryption`: which cipher the database is encrypted with, or
     /// `none`. It reports and cannot be set.
     ///
@@ -198,6 +265,7 @@ impl ImportedDatabase {
             ));
         }
         let word = match self.is_encrypted_at(at)? {
+            true if self.uses_ml_kem_at(at) => ML_KEM_CIPHER_NAME,
             true => CIPHER_NAME,
             false => "none",
         };

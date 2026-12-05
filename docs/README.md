@@ -3,7 +3,7 @@
 This folder holds the reference pages for inillucent. Each page can be read on its own.
 
 To learn inillucent step by step, read the documentation book at
-[inillucent.com/docs](https://inillucent.com/docs). The book is a tutorial in 27 chapters. The pages
+[inillucent.com/docs](https://inillucent.com/docs). The book is a tutorial in 28 chapters. The pages
 here are for looking things up.
 
 The tables below list the pages in reading order for a programmer who has used a database but has

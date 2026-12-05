@@ -37,6 +37,7 @@ pub const CASES: &[&str] = &[
     "surface-cancel",
     "surface-readonly-open",
     "surface-encrypted-open",
+    "surface-ml-kem-open",
 ];
 
 /// The surfaces a Layer 1 case runs through, by the name a failure carries.
@@ -542,6 +543,7 @@ pub fn run_api_case(id: &str, directory: &Path) -> Result<Option<String>, String
         "surface-cancel" => cancel(&path),
         "surface-readonly-open" => readonly_open(&path),
         "surface-encrypted-open" => encrypted_open(&path),
+        "surface-ml-kem-open" => ml_kem_open(&path),
         _ => Err(format!("{id} is not a surface case")),
     }
 }
@@ -738,6 +740,43 @@ fn encrypted_open(path: &Path) -> Result<Option<String>, String> {
             error.status
         )),
     })
+}
+
+/// A database written with only an ML-KEM-1024 public key opens with the
+/// private key, reports `xchacha20-poly1305+ml-kem-1024`, reads back what was
+/// written, and refuses the public key, which is what the
+/// `post_quantum_encryption` row promises.
+///
+/// @param path - the database file
+fn ml_kem_open(path: &Path) -> Result<Option<String>, String> {
+    let _ = std::fs::remove_file(path);
+    let private = inillucent_driver::EncryptionKey::ml_kem_private([0x2b; 64]);
+    let public = private
+        .public_part()
+        .ok_or("a private key has a public part")?;
+    let keyed = |key: &inillucent_driver::EncryptionKey| OpenOptions {
+        key: Some(key.clone()),
+        ..OpenOptions::default()
+    };
+    {
+        let database = Database::open_with(path, keyed(&public)).map_err(|error| error.message)?;
+        database
+            .session()
+            .execute_batch("CREATE TABLE t(a); INSERT INTO t VALUES (7)")
+            .map_err(|error| error.message)?;
+    }
+    if Database::open_with(path, keyed(&public)).is_ok() {
+        return Ok(Some(
+            "the public key opened the database it wrote".to_string(),
+        ));
+    }
+    let database = Database::open_with(path, keyed(&private)).map_err(|error| error.message)?;
+    let connection = database.session();
+    let cipher = "'xchacha20-poly1305+ml-kem-1024'";
+    if let Some(problem) = expect_value(&connection, "PRAGMA encryption", cipher) {
+        return Ok(Some(problem));
+    }
+    Ok(expect_value(&connection, "SELECT a FROM t", "7"))
 }
 
 /// Runs one group's share of the Layer 1 cases through the surfaces, and the

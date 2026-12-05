@@ -55,6 +55,34 @@ pub fn read_key_file(path: &str) -> Result<EncryptionKey, String> {
     Ok(EncryptionKey::parse(key))
 }
 
+/// Writes a private key file that only its owner can read, where the
+/// operating system has permissions to say so.
+///
+/// On Unix the file is created with mode 0600 before any byte is written, so
+/// there is no moment when another user can read it. On Windows a new file
+/// in the user's own folders inherits that folder's permissions, which give
+/// other ordinary users no access.
+///
+/// @param path - the file, which must not exist
+/// @param text - the key's text form
+pub fn write_private_key_file(path: &std::path::Path, text: &str) -> Result<(), String> {
+    use std::io::Write;
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    let shown = path.to_string_lossy();
+    let mut file = options
+        .open(path)
+        .map_err(|error| format!("cannot write {shown}: {error}"))?;
+    file.write_all(format!("{text}\n").as_bytes())
+        .and_then(|()| file.sync_all())
+        .map_err(|error| format!("cannot write {shown}: {error}"))
+}
+
 /// Works out the key from `--key-file`, then `INILLUCENT_KEY_FILE`, then
 /// `INILLUCENT_KEY`, and installs it for the rest of the process.
 ///

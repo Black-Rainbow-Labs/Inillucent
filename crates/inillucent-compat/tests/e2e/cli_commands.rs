@@ -1503,6 +1503,135 @@ fn rekey_moves_the_database_to_the_new_key() {
     );
 }
 
+/// `keygen` writes an ML-KEM-1024 key pair. The public key alone encrypts a
+/// copy that only the private key opens, the shell opens it with the private
+/// key file too, and `keygen` refuses to replace a key file (task-3244).
+#[test]
+fn keygen_makes_a_post_quantum_key_pair() {
+    let binary = program("inillucent");
+    let database = populated(&binary, "keygen");
+    let name = database.with_file_name("team");
+    let ran = run(
+        &binary,
+        &["keygen", &name.to_string_lossy(), "--output", "json"],
+    );
+    succeeded("keygen", &ran);
+    assert_eq!(
+        text_field(&ran.stdout, "algorithm"),
+        "ML-KEM-1024",
+        "{}",
+        ran.stdout
+    );
+    let private = database.with_file_name("team.private.key");
+    let public = database.with_file_name("team.public.key");
+    let private_text = std::fs::read_to_string(&private).expect("the private key file");
+    assert!(
+        private_text.starts_with("ml-kem-1024-private:"),
+        "{private_text}"
+    );
+    assert_eq!(
+        private_text.trim_end().len(),
+        "ml-kem-1024-private:".len() + 128
+    );
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = std::fs::metadata(&private)
+            .expect("metadata")
+            .permissions()
+            .mode();
+        assert_eq!(
+            mode & 0o077,
+            0,
+            "the private key file is readable by others: {mode:o}"
+        );
+    }
+    let again = run(&binary, &["keygen", &name.to_string_lossy()]);
+    assert_eq!(again.code, 1, "{}", again.said());
+    assert!(
+        again.stderr.contains("does not replace a key"),
+        "{}",
+        again.said()
+    );
+
+    let sealed = database.with_file_name("pq.rdb");
+    let ran = run(
+        &binary,
+        &[
+            "--db",
+            &database.to_string_lossy(),
+            "--key-file",
+            &public.to_string_lossy(),
+            "encrypt",
+            &sealed.to_string_lossy(),
+            "--output",
+            "json",
+        ],
+    );
+    succeeded("encrypt with the public key", &ran);
+    assert_eq!(
+        text_field(&ran.stdout, "encryption"),
+        "xchacha20-poly1305+ml-kem-1024",
+        "{}",
+        ran.stdout
+    );
+    let directory = sealed.parent().expect("a directory").to_path_buf();
+    assert_eq!(
+        plaintext_in(&directory, b"goodbye", "pq"),
+        Vec::<String>::new()
+    );
+    let refused = run(
+        &binary,
+        &[
+            "--db",
+            &sealed.to_string_lossy(),
+            "--key-file",
+            &public.to_string_lossy(),
+            "query",
+            "SELECT 1",
+        ],
+    );
+    assert_eq!(refused.code, 1, "{}", refused.said());
+    assert!(
+        refused.stderr.contains("cannot open one"),
+        "{}",
+        refused.said()
+    );
+    let counted = run(
+        &binary,
+        &[
+            "--db",
+            &sealed.to_string_lossy(),
+            "--key-file",
+            &private.to_string_lossy(),
+            "query",
+            "SELECT count(*) FROM note WHERE body = 'goodbye'",
+            "--output",
+            "json",
+        ],
+    );
+    assert_eq!(
+        rows(&counted.stdout),
+        vec![vec!["1".to_string()]],
+        "{}",
+        counted.said()
+    );
+    let shell = run_with_input(
+        &program("inillucent-shell"),
+        &[
+            "-key-file",
+            &private.to_string_lossy(),
+            &sealed.to_string_lossy().replace('\\', "/"),
+        ],
+        "SELECT count(*) FROM note;\nPRAGMA encryption;\n",
+    );
+    assert!(
+        shell.stdout.contains("xchacha20-poly1305+ml-kem-1024"),
+        "{}",
+        shell.said()
+    );
+}
+
 /// The shell opens an encrypted database with `-key-file`, and a commit it
 /// made survives the process being killed before any checkpoint, with
 /// nothing on the disk in plaintext.

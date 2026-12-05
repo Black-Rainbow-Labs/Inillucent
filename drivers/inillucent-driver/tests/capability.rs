@@ -137,18 +137,19 @@ fn probe_with(name: &str, setup: &[&str], sql: &str, want_value: bool, register:
     outcome
 }
 
-/// Runs one query on a fresh database opened with a raw key, and reads its
-/// first cell.
+/// Runs one query on a fresh database opened with the row's key, and reads
+/// its first cell.
 ///
 /// Opening is part of what is probed: an engine that cannot open a keyed
 /// database answers `Refused`, which a `yes` row counts as wrong.
 ///
 /// @param name - the capability's name, used for the file
+/// @param key - the key's text form: a raw key, or an ML-KEM-1024 private key
 /// @param sql - the query under test
-fn probe_keyed(name: &str, sql: &str) -> Outcome {
+fn probe_keyed(name: &str, key: &str, sql: &str) -> Outcome {
     let (_directory, path) = scratch(name);
     let options = inillucent_driver::OpenOptions {
-        key: Some(inillucent_driver::EncryptionKey::raw([0x33; 32])),
+        key: Some(inillucent_driver::EncryptionKey::parse(key)),
         ..inillucent_driver::OpenOptions::default()
     };
     let outcome = match Database::open_with(&path, options) {
@@ -233,7 +234,7 @@ fn the_capability_table_matches_the_engine() {
                     )),
                 }
             }
-            Probe::Keyed { sql, expect } => match (supported, probe_keyed(entry.name, sql)) {
+            Probe::Keyed { key, sql, expect } => match (supported, probe_keyed(entry.name, key, sql)) {
                 (true, Outcome::Answered(got)) if got == expect => {}
                 (false, Outcome::Answered(got)) if got != expect => {}
                 (false, Outcome::Refused(_)) => {}

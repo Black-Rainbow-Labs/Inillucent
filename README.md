@@ -28,6 +28,8 @@ search and keyword search built in. Everything lives in one file.
 - Vector columns, HNSW indexes and an embedding model that runs inside your process.
 - One database file that several processes can use at the same time.
 - Encryption at rest with XChaCha20-Poly1305, for the database file, its log and its journals.
+- Post quantum key pairs: a database encrypted for an ML-KEM-1024 public key, the algorithm NSA's
+  CNSA 2.0 requires, opens only with its private key.
 
 ## Documentation
 
@@ -151,7 +153,9 @@ wait for a write transaction; they read the last committed state.
 Open a database with a key and every file it writes is encrypted: the database file, the log and
 the journals. A changed byte is found on the next read. The key comes from a file or from the
 `INILLUCENT_KEY` environment variable, and `inillucent encrypt` writes an encrypted copy of a
-database you already have.
+database you already have. `inillucent keygen` makes an ML-KEM-1024 key pair. A machine that holds
+only the public key writes encrypted copies that only the private key opens, and ML-KEM-1024 is not
+broken by a quantum computer.
 [Encryption at rest](docs/encryption.md)
 
 ### Bring your data with you

@@ -825,7 +825,7 @@ impl Database {
         // that is encrypted fails reading the meta pages, before it writes
         // anything, and is asked below so it still says why.
         if exists && keyed {
-            crate::encryption::check_the_file_matches_the_key(&path, keyed)?;
+            crate::encryption::check_the_file_matches_the_key(&path, key.as_ref())?;
         }
         let vfs = crate::encryption::file_system(key, page_size)?;
         let opening = Opening::new(std::sync::Arc::clone(&vfs), page_size, frames, read_only);
@@ -897,7 +897,7 @@ impl Database {
             Ok(slot) => slot,
             Err(error) => {
                 if exists && !keyed {
-                    crate::encryption::check_the_file_matches_the_key(&path, false)?;
+                    crate::encryption::check_the_file_matches_the_key(&path, None)?;
                 }
                 return Err(error);
             }

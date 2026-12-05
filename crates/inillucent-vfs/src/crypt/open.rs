@@ -14,6 +14,7 @@ use inillucent_base::crypt::SecretKey;
 
 use super::file::{not_a_database, CryptFile};
 use super::header::{self, Header, HEADER_AREA};
+use super::key::Derivation;
 use super::unit::Layout;
 use super::{Context, CryptVfs, EncryptionKey, Keys, Shared, DEFAULT_PAGE};
 use crate::contract::{AccessMode, FileKind, OpenOptions, SyncMode, Vfs, VfsFile};
@@ -58,6 +59,28 @@ pub fn probe(vfs: &dyn Vfs, path: &DbPath) -> VfsResult<Probe> {
         true => Ok(Probe::Encrypted),
         false => Ok(Probe::Plain),
     }
+}
+
+/// Reads the key derivation code and public key fingerprint from the header
+/// of an encrypted file, without a key, or `None` when the file has no
+/// readable header.
+///
+/// The engine uses it to say which kind of key a database needs before it
+/// tries the one it was given.
+///
+/// @param vfs - the file system to look through, unencrypted
+/// @param path - the file
+pub fn probe_header(vfs: &dyn Vfs, path: &DbPath) -> VfsResult<Option<(u32, Option<[u8; 32]>)>> {
+    if !vfs.access(path, AccessMode::Exists)? {
+        return Ok(None);
+    }
+    let file = vfs.open(path, OpenOptions::of_kind(FileKind::MainDb).read_only())?;
+    let mut area = vec![0u8; HEADER_AREA as usize];
+    let _ = file.read_exact_at(0, &mut area);
+    Ok(Header::newest(&area).map(|(head, _)| {
+        let fingerprint = head.kem.as_ref().map(|kem| kem.fingerprint);
+        (head.kdf, fingerprint)
+    }))
 }
 
 impl CryptVfs {
@@ -120,12 +143,13 @@ impl CryptVfs {
         if let Some(context) = &keys.context {
             return Ok(context.clone());
         }
-        let (kdf, iterations) = keys.key.derivation();
-        let salt = random16()?;
-        let kek = keys
-            .key
-            .key_encryption_key(kdf, &salt, iterations)
-            .ok_or_else(|| error::misuse("the key cannot derive a key encryption key"))?;
+        let Derivation {
+            kdf,
+            iterations,
+            salt,
+            kem,
+            kek,
+        } = keys.key.fresh_derivation()?;
         let mut data = [0u8; 32];
         system_randomness(&mut data)?;
         let context = Context {
@@ -133,6 +157,7 @@ impl CryptVfs {
             iterations,
             salt,
             database_id: random16()?,
+            kem,
             kek,
             data_key: SecretKey::new(data),
         };
@@ -165,6 +190,7 @@ impl CryptVfs {
             wrap_nonce: [0; 24],
             wrapped: [0; 32],
             wrap_tag: [0; 16],
+            kem: context.kem.clone(),
         };
         head.wrap(
             context.kek.bytes(),
@@ -187,12 +213,7 @@ impl CryptVfs {
         if let Some((_, key)) = keys.known.iter().find(|(id, _)| *id == head.database_id) {
             return Ok(key.clone());
         }
-        let kek = keys
-            .key
-            .key_encryption_key(head.kdf, &head.salt, head.iterations)
-            .ok_or_else(|| {
-                not_a_database("the key is not the kind this file was encrypted with")
-            })?;
+        let kek = keys.key.key_encryption_key(head).map_err(not_a_database)?;
         let mut data = head
             .unwrap_key(kek.bytes())
             .ok_or_else(|| not_a_database("the key is wrong, or the file header was changed"))?;
@@ -205,6 +226,7 @@ impl CryptVfs {
                 iterations: head.iterations,
                 salt: head.salt,
                 database_id: head.database_id,
+                kem: head.kem.clone(),
                 kek,
                 data_key: data_key.clone(),
             });
@@ -303,40 +325,39 @@ impl CryptVfs {
     /// @param paths - every file of the database
     /// @param new_key - the key they will be encrypted with
     pub fn rekey(&self, paths: &[DbPath], new_key: EncryptionKey) -> VfsResult<()> {
-        let (kdf, iterations) = new_key.derivation();
-        let salt = random16()?;
-        let kek = new_key
-            .key_encryption_key(kdf, &salt, iterations)
-            .ok_or_else(|| error::misuse("the new key cannot derive a key encryption key"))?;
+        let derivation = new_key.fresh_derivation()?;
         for path in paths {
-            self.rekey_file(path, kdf, iterations, &salt, &kek)?;
+            self.rekey_file(path, &derivation)?;
         }
         let mut keys = self.keys()?;
         keys.key = new_key;
         if let Some(context) = keys.context.as_mut() {
-            context.kdf = kdf;
-            context.iterations = iterations;
-            context.salt = salt;
-            context.kek = kek;
+            context.kdf = derivation.kdf;
+            context.iterations = derivation.iterations;
+            context.salt = derivation.salt;
+            context.kem = derivation.kem.clone();
+            context.kek = derivation.kek.clone();
         }
         Ok(())
+    }
+
+    /// Reports whether the database this file system opened or created is
+    /// encrypted for an ML-KEM-1024 key, which `PRAGMA encryption` names.
+    pub fn uses_ml_kem(&self) -> bool {
+        match self.keys() {
+            Ok(keys) => match &keys.context {
+                Some(context) => context.kem.is_some(),
+                None => keys.key.is_ml_kem(),
+            },
+            Err(_) => false,
+        }
     }
 
     /// Rewrites one file's header under a new key encryption key.
     ///
     /// @param path - the file
-    /// @param kdf - the new derivation code
-    /// @param iterations - the new iteration count
-    /// @param salt - the new salt
-    /// @param kek - the new key encryption key
-    fn rekey_file(
-        &self,
-        path: &DbPath,
-        kdf: u32,
-        iterations: u32,
-        salt: &[u8; 16],
-        kek: &SecretKey,
-    ) -> VfsResult<()> {
+    /// @param derivation - the new derivation and key encryption key
+    fn rekey_file(&self, path: &DbPath, derivation: &Derivation) -> VfsResult<()> {
         let mut options = OpenOptions::of_kind(FileKind::MainJournal);
         options.create = false;
         let file = self.inner.open(path, options)?;
@@ -349,9 +370,11 @@ impl CryptVfs {
         };
         let data_key = self.unlock(&head)?;
         let mut next = head.clone();
-        next.kdf = kdf;
-        next.iterations = iterations;
-        next.salt = *salt;
+        next.kdf = derivation.kdf;
+        next.iterations = derivation.iterations;
+        next.salt = derivation.salt;
+        next.kem = derivation.kem.clone();
+        let kek = &derivation.kek;
         for (step, target) in [1usize.saturating_sub(slot), slot].into_iter().enumerate() {
             next.generation = head
                 .generation

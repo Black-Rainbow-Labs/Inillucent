@@ -1384,6 +1384,7 @@ pub fn encrypt(context: &mut Context, arguments: &Arguments) -> Result<Outcome, 
         ));
     };
     let named = copy_target(context, arguments)?;
+    let cipher = inillucent_driver::cipher_name(&key);
     context
         .shell()
         .export_to(&named, Some(key))
@@ -1391,7 +1392,7 @@ pub fn encrypt(context: &mut Context, arguments: &Arguments) -> Result<Outcome, 
     Ok(
         Outcome::said("encrypt", format!("wrote {named}, encrypted"))
             .with("wrote", json::text(&named))
-            .with("encryption", json::text(inillucent_driver::CIPHER_NAME)),
+            .with("encryption", json::text(cipher)),
     )
 }
 
@@ -1441,6 +1442,55 @@ pub fn rekey(context: &mut Context, arguments: &Arguments) -> Result<Outcome, Fa
         .rekey(key)
         .map_err(|error| Failed::from_engine(&error))?;
     Ok(Outcome::said("rekey", "the key was changed".to_string()))
+}
+
+/// `keygen`: writes a new ML-KEM-1024 key pair to `<name>.private.key` and
+/// `<name>.public.key`.
+///
+/// Neither file may exist already, because replacing a private key would
+/// lock its owner out of every database encrypted for it.
+///
+/// @param context - the session, for its root
+/// @param arguments - the command's arguments
+pub fn keygen(context: &mut Context, arguments: &Arguments) -> Result<Outcome, Failed> {
+    let name = arguments.required_text("name")?.to_string();
+    let private_path = context.confine(&format!("{name}.private.key"))?;
+    let public_path = context.confine(&format!("{name}.public.key"))?;
+    for path in [&private_path, &public_path] {
+        if path.exists() {
+            return Err(Failed::said(
+                Status::InvalidState,
+                format!(
+                    "{}: a file is already there, and keygen does not replace a key",
+                    path.to_string_lossy()
+                ),
+            ));
+        }
+    }
+    let failed = |error: String| Failed::said(Status::InvalidState, error);
+    let private = inillucent_driver::EncryptionKey::generate_ml_kem()
+        .map_err(|error| failed(error.detail().to_string()))?;
+    let public = private
+        .public_part()
+        .ok_or_else(|| failed("no public key".to_string()))?;
+    let private_text = private.ml_kem_text().unwrap_or_default();
+    let public_text = public.ml_kem_text().unwrap_or_default();
+    crate::keys::write_private_key_file(&private_path, &private_text).map_err(failed)?;
+    std::fs::write(&public_path, format!("{public_text}\n")).map_err(|error| {
+        failed(format!(
+            "cannot write {}: {error}",
+            public_path.to_string_lossy()
+        ))
+    })?;
+    let private_shown = private_path.to_string_lossy().into_owned();
+    let public_shown = public_path.to_string_lossy().into_owned();
+    Ok(Outcome::said(
+        "keygen",
+        format!("wrote {private_shown} and {public_shown}, an ML-KEM-1024 key pair"),
+    )
+    .with("private_key", json::text(&private_shown))
+    .with("public_key", json::text(&public_shown))
+    .with("algorithm", json::text("ML-KEM-1024")))
 }
 
 /// Reads and confines the output path `encrypt` and `decrypt` write to.
