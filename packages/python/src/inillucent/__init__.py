@@ -48,7 +48,7 @@ import subprocess
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
-__version__ = "2.11.0"
+__version__ = "2.11.1"
 
 _HERE = Path(__file__).resolve().parent
 
