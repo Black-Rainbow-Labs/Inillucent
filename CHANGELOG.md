@@ -8,7 +8,7 @@ the shell, the MCP server, the migration tool, the C ABI library, and the Go,
 npm, PyPI and Composer wrappers are all one number. `tools/doc-facts/check.mjs`
 fails the build when any copy of it disagrees.
 
-## Unreleased
+## 2.11.1, 23 December 2026
 
 **On Windows, a database that holds data at the 1 GiB mark can be read and written beside another
 connection.** The locking protocol locks 512 bytes at that offset, and releases before 2.0.7 stored a
