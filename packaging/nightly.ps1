@@ -462,7 +462,9 @@ function Send-NightlyTicket {
     $devRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
     $resolver = Join-Path $devRoot 'ai-service/backend/skipToken.cjs'
     if (-not (Test-Path -LiteralPath $resolver)) { return "skipped: $resolver is not there, so the board cannot be reached" }
-    $token = & node -e "process.stdout.write(require('$resolver').resolveSkipToken(['CLAUDE_SKIP_TOKEN']))"
+    # The path is an argument and not part of the script. Inside a JavaScript string the backslashes of
+    # a Windows path are escapes, so the module was never found and no red night filed a ticket.
+    $token = & node -e "process.stdout.write(require(process.argv[1]).resolveSkipToken(['CLAUDE_SKIP_TOKEN']))" $resolver
     if (-not $token) { return 'skipped: no board token could be resolved' }
     $headers = @{ 'x-skip-token' = $token }
     $red = @($Evidence.steps.GetEnumerator() | Where-Object { "$($_.Value)" -like 'red*' } | ForEach-Object { $_.Key })
