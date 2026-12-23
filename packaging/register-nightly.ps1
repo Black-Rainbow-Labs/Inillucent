@@ -79,8 +79,18 @@ $action = New-ScheduledTaskAction -Execute $pwsh -Argument $arguments -WorkingDi
 $trigger = New-ScheduledTaskTrigger -Daily -At $At
 # Eight hours: the suite, five release builds, notarisation and three gates take most of a night on
 # a busy machine, and a run still going at the next night's start is one to stop, not to stack.
+#
+# Priority 4 is the normal process priority. Task Scheduler's default, 7, starts the task below normal,
+# and every process the night starts inherits that. Measured on 2026-12-22 with eighteen groups of the
+# statement matrix and one SQLite replay running for forty seconds on the nightly's 80% of the
+# processors: at priority 7 the matrix got 13 and 14 seconds of processor time, and at priority 4 it
+# got 106 and 121. The disk priority that 7 also lowers was not the cause: below normal with the
+# normal disk priority got 17. tests/nightly-history.tsv shows the same thing. story_ledger_day_nightly
+# took 4,186 s on 2026-10-04, and 23,649 s to 27,560 s in every night from 2026-10-12, when the
+# nightly first ran on schedule, to 2026-11-17. The 80% share is what keeps the machine usable.
+$priority = 4
 $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -DontStopIfGoingOnBatteries -AllowStartIfOnBatteries `
-    -ExecutionTimeLimit (New-TimeSpan -Hours 8) -MultipleInstances IgnoreNew
+    -ExecutionTimeLimit (New-TimeSpan -Hours 8) -MultipleInstances IgnoreNew -Priority $priority
 Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Settings $settings `
     -Description 'inillucent nightly: every tier, the release build, the gates, a pre release, latest.json' | Out-Null
 Write-Host "registered '$taskName' to run every day at $At"

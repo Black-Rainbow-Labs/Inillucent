@@ -167,7 +167,7 @@ fn newest_run(ledger: &str) -> Option<(i64, String)> {
 /// **The nightly tier has run in the last seven days.**
 ///
 /// The nightly tier is the one nobody runs by hand: it holds
-/// `inillucent::story_ledger_day_nightly`, which takes half an hour, and the
+/// `inillucent::story_ledger_day_nightly`, which takes minutes, and the
 /// large-table story, and it is reached by a scheduled task rather than by the
 /// gate anybody runs before a commit. So it is the tier that can stop running
 /// without anybody finding out, and "stopped running" and "has nothing to
@@ -180,6 +180,12 @@ fn newest_run(ledger: &str) -> Option<(i64, String)> {
 /// for reasons that are not a defect** - the machine was off, a release was
 /// building, the box was given to another agent. Seven consecutive misses is
 /// not one of those.
+///
+/// **A quiet week on `main` is not one either.** The nightly builds nothing on a
+/// night when no code changed, and from 2026-11-22 that alone made this case
+/// fail. `packaging/nightly.ps1` now runs the nightly tier by itself on such a
+/// night once the newest row is four days old, so this case still means what it
+/// says: the tier has stopped running.
 ///
 /// **This case is a time bomb on purpose**, which is the one thing about it to
 /// understand before changing it. It goes red seven days after the last
@@ -214,14 +220,14 @@ fn the_nightly_tier_has_run_in_the_last_seven_days() {
     let days = (now - newest) / 86_400;
     assert!(
         days <= 7,
-        "the nightly tier last ran {days} days ago. The tier that holds the half-hour \
+        "the nightly tier last ran {days} days ago. The tier that holds the long \
          story tests is reached by a scheduled task and by nothing else, so a ledger \
          that has stopped growing is a tier that has stopped running - and a tier that \
          has stopped running reports nothing, which reads the same as a tier with \
          nothing to report.\n\
          \n\
          Run `pwsh tools/run-nightly.ps1` to run it now and append a row, or \
-         `pwsh tools/run-nightly.ps1 -Register` to put the scheduled task back.\n\
+         `pwsh packaging/register-nightly.ps1` to put the scheduled task back.\n\
          \n\
          The newest row is:\n{row}"
     );

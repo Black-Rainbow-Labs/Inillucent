@@ -166,6 +166,31 @@ function New-NightlyEvidence {
     }
 }
 
+function Test-NightlyEvidenceReplaced {
+    <#
+    .SYNOPSIS
+        Whether tonight's result replaces latest.json.
+
+    .DESCRIPTION
+        A night that ran everything always replaces it. A night that ran only the nightly tier, on the
+        code the last full night ran, replaces it only to turn a green result red: a green tier says
+        nothing about the other tiers, the release build or the gates, and a full night's list of
+        failures says more than the tier's.
+
+    .PARAMETER TierOnly
+        Whether the night ran only the nightly tier.
+
+    .PARAMETER Result
+        Tonight's result, 'green' or 'red'.
+
+    .PARAMETER Previous
+        What latest.json holds now, or $null.
+    #>
+    param([bool] $TierOnly, [string] $Result, $Previous)
+    if (-not $TierOnly) { return $true }
+    return ($Result -eq 'red' -and "$($Previous.result)" -eq 'green')
+}
+
 # The files the nightly commits about itself. A commit that changes only these is the nightly's own
 # record of a run, not a code change, so it does not make the next night run again.
 $NightlyRecordPaths = @('tests/timings.toml', 'tests/nightly-history.tsv', 'compat/perf/nightly')

@@ -249,8 +249,8 @@ A new prerequisite name needs an answer in both workflows in the same change.
 
 A stopped target is reported as `UNKNOWN` under `STOPPED` with both numbers, is not retried, and the
 run exits 1. `--timeout <secs>` replaces the budget, and `--timeout 0` removes it. Do not shorten the
-budget. `inillucent::story_ledger_day_nightly` has no row in `tests/timings.toml`, takes 1800.37 s,
-and prints nothing until it ends.
+budget. `inillucent::story_ledger_day_nightly` is one test, so it prints nothing until it ends, which
+takes about seven minutes alone and longer beside other suites.
 
 **A run has a temporary folder of its own.** The runner makes `<temp>/inillucent-tests/run-<pid>`,
 points `TMP`, `TEMP` and `TMPDIR` at it for everything it starts, and removes it when the run ends.
@@ -452,7 +452,7 @@ A release runs no full suite of its own. `.github/workflows/nightly.yml` also ru
 cadence once a day, on Linux, but that run writes no evidence a release reads: it only uploads its
 summary as a workflow artifact. The evidence a release reads comes from `packaging/nightly.ps1`,
 which runs every night at 02:00 as the scheduled task `inillucent nightly`, which
-`pwsh packaging/register-nightly.ps1` registers. It works in its own worktree, `C:/build/nightly`,
+`pwsh packaging/register-nightly.ps1` registers at normal priority. It works in its own worktree, `C:/build/nightly`,
 moved to `origin/main`, and:
 
 1. runs `inillucent-testrun --cadence nightly --strict --record`, with this machine's declared
@@ -467,6 +467,11 @@ moved to `origin/main`, and:
 6. writes `_agent_output/nightly/latest.json` in the main checkout: the commit, the date, the result
    of each step, and the declared absences;
 7. files a ticket on the board when the night is red, unless one for the same failures is open.
+
+A night whose code is the same as the last night's builds and tests nothing, with one exception.
+When the newest row of `tests/nightly-history.tsv` is four days old, that night runs the nightly
+tier alone and commits its rows, because `tooling::workload_freshness` fails when the newest row is
+eight days old. That night leaves `latest.json` as it was, unless the tier turned a green result red.
 
 `pwsh packaging/nightly.ps1 -WhatIf` prints the plan. The tests phase of `ship.ps1` reads
 `latest.json`:

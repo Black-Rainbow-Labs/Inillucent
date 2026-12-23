@@ -131,6 +131,10 @@ pub const BUDGET_SLACK: u32 = 8;
 /// takes to itself. A bound drawn from a suite's idle time is a bound that fires
 /// the first time three people are working.
 ///
+/// Most of those 1800 seconds were the replay's disk flushes, which the story no
+/// longer waits for. The floor stays, because the argument is about any suite
+/// with no row and not about that one.
+///
 /// The asymmetry is the rest of the argument: waiting two hours to report a
 /// target that was never going to finish costs one run's wall clock, and killing
 /// a working suite costs the run *and* teaches everyone to stop believing the
@@ -719,9 +723,9 @@ mod tests {
     fn the_budget_scales_with_the_target_and_never_goes_under_the_floor() {
         assert_eq!(budget(None), BUDGET_FLOOR);
         assert_eq!(budget(Some(Duration::from_secs(1))), BUDGET_FLOOR);
-        // `story_ledger_day_nightly` has no row in the ledger and takes
-        // 1800.37s, so the floor is the only thing standing between it and
-        // being killed four tenths of a second before it finishes.
+        // `story_ledger_day_nightly` had no row in the ledger and took
+        // 1800.37s, so the floor was the only thing standing between it and
+        // being killed four tenths of a second before it finished.
         assert!(
             BUDGET_FLOOR > Duration::from_secs(1801),
             "the floor does not clear the longest target that has no recorded time"

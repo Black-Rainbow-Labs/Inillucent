@@ -20,7 +20,8 @@
 //! ## One arm, and a cadence of its own
 //!
 //! **Not a matrix story.** It runs at `default_arm` alone: a hundred thousand
-//! transactions is an hour, and six of them is a night spent on one question.
+//! transactions take minutes alone and longer beside other suites, and six of
+//! them would be spent on one question.
 //! The page sizes are compared in the short form, which runs at two.
 //!
 //! The cadence is stated rather than derived. `Phases::for_run` would
@@ -39,6 +40,16 @@
 //! asked the same three questions. It is a third answer rather than a second:
 //! a divergence between this engine and the model says the engine is wrong, and
 //! a divergence between the model and SQLite would say the model is.
+//!
+//! **SQLite replays the statements without waiting for the disk.** The script
+//! is a list of statements with no `BEGIN`, so SQLite commits a hundred
+//! thousand times, and at its default settings each commit creates a journal,
+//! flushes it, flushes the database and deletes the journal. On a disk that
+//! nineteen other suites were flushing to, that replay took most of a night:
+//! the whole story took 1,027 s alone and 27,361 s inside the nightly. What is
+//! compared here is which rows SQLite ends with, and those are the same with
+//! `synchronous=OFF` and the journal in memory. The statements are still
+//! committed one at a time.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -162,6 +173,10 @@ fn a_hundred_thousand_transactions_agree_with_the_model_and_with_sqlite() {
     // they are, and what is being compared here is what they are.
     let replay = area.join("replay.db");
     let output = Command::new(&shell)
+        .arg("-cmd")
+        .arg("PRAGMA synchronous=OFF")
+        .arg("-cmd")
+        .arg("PRAGMA journal_mode=MEMORY")
         .arg(&replay)
         .arg(format!(".read {}", script.display()))
         .output()

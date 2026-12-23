@@ -46,10 +46,11 @@
     The branch to test. `main` for the scheduled run; another branch for a deliberate trial.
 
 .PARAMETER Force
-    Run even when no code changed since the commit latest.json records. Without it, a night whose
-    code is the same as the last night's builds and tests nothing, whether that night was green or
-    red. The nightly's own records (tests/timings.toml, tests/nightly-history.tsv and
-    compat/perf/nightly) do not count as code.
+    Run everything even when no code changed since the commit latest.json records. Without it, a
+    night whose code is the same as the last night's builds no release and runs no gate, whether that
+    night was green or red. It runs the nightly tier alone when the newest row of
+    tests/nightly-history.tsv is four days old, and nothing otherwise. The nightly's own records
+    (tests/timings.toml, tests/nightly-history.tsv and compat/perf/nightly) do not count as code.
 
 .PARAMETER SkipRelease
     Leave out the release build, and so the gates and the pre release.
@@ -108,6 +109,7 @@ $repo = Split-Path -Parent $PSScriptRoot
 # which pin themselves to the performance cores, measure on the same processors as before.
 Enter-ProcessorShare
 . (Join-Path $PSScriptRoot 'nightly-evidence.ps1')
+. (Join-Path $PSScriptRoot 'nightly-ledger.ps1')
 . (Join-Path $PSScriptRoot 'nightly-gates.ps1')
 . (Join-Path $PSScriptRoot 'github-token.ps1')
 
@@ -247,15 +249,19 @@ function Initialize-Worktree {
 function Invoke-Suite {
     <#
     .SYNOPSIS
-        Builds the runner and runs every tier strictly, recording timings and a JSON summary.
+        Builds the runner and runs the selected tiers strictly, recording timings and a JSON summary.
+
+    .PARAMETER Selection
+        The runner arguments that select what runs.
     #>
+    param([string[]] $Selection)
     $log = Join-Path $runDir 'suite.log'
     $code = Invoke-Native -Log $log -Program 'cargo' -Arguments @('build', '--manifest-path', (Join-Path $Worktree 'Cargo.toml'),
         '-p', 'inillucent-compat', '--bin', 'inillucent-testrun', '--features', 'testrun')
     if ($code -ne 0) { return 'red: the runner would not build' }
     $runner = Join-Path $env:CARGO_TARGET_DIR 'debug/inillucent-testrun.exe'
-    $code = Invoke-Native -Log $log -Program $runner -Arguments @('--cadence', 'nightly', '--strict', '--record',
-        '--summary', (Join-Path $runDir 'summary.json'))
+    $code = Invoke-Native -Log $log -Program $runner -Arguments ($Selection + @('--strict', '--record',
+        '--summary', (Join-Path $runDir 'summary.json')))
     switch ($code) {
         0 { return 'green' }
         1 { return 'red: the suite ran and was red' }
@@ -401,62 +407,6 @@ function Publish-NightlyPrerelease {
     }
 }
 
-function Add-NightlyHistory {
-    <#
-    .SYNOPSIS
-        Appends one row per nightly tier target to tests/nightly-history.tsv.
-
-    .DESCRIPTION
-        The same file and the same columns tools/run-nightly.ps1 writes: when each long form suite
-        last actually passed. The verdict comes from the runner's summary rather than from its text.
-
-    .PARAMETER Summary
-        The runner's summary.
-
-    .PARAMETER Commit
-        The commit tested.
-    #>
-    param($Summary, [string] $Commit)
-    $path = Join-Path $Worktree 'tests/nightly-history.tsv'
-    if (-not (Test-Path -LiteralPath $path)) { return }
-    $runner = Join-Path $env:CARGO_TARGET_DIR 'debug/inillucent-testrun.exe'
-    $targets = @(& $runner --tier nightly --list 2>$null | ForEach-Object {
-        $fields = ("$_" -split '\s+') | Where-Object { $_ }
-        if ($fields.Count -ge 2 -and $fields[1] -match '::') { $fields[1] }
-    })
-    $failed = @($Summary.failed) + @($Summary.undetermined)
-    $skipped = @($Summary.hollow | ForEach-Object { $_.target }) + @($Summary.not_evidenced_by_declaration | ForEach-Object { $_.target })
-    $times = @{}
-    $current = $null
-    foreach ($line in (Get-Content -LiteralPath (Join-Path $Worktree 'tests/timings.toml'))) {
-        if ($line -match '^target\s*=\s*"(.+)"$') { $current = $Matches[1] }
-        elseif ($line -match '^milliseconds\s*=\s*(\d+)$' -and $current) {
-            $times[$current] = [math]::Round([double]$Matches[1] / 1000.0, 1)
-            $current = $null
-        }
-    }
-    $when = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
-    $short = $Commit.Substring(0, 7)
-    $machine = "machine-" + (([System.Security.Cryptography.SHA256]::Create().ComputeHash(
-        [System.Text.Encoding]::UTF8.GetBytes([System.Environment]::MachineName)) |
-        ForEach-Object { $_.ToString('x2') }) -join '').Substring(0, 8)
-    # The statement matrix's random layer writes the seed it ran and how many
-    # cases, which is what a person needs to replay the night.
-    $randomNote = Join-Path $Worktree '_agent_output/nightly/matrix-random.txt'
-    $rows = foreach ($target in ($targets | Sort-Object)) {
-        $verdict = if ($failed -contains $target) { 'fail' } elseif ($skipped -contains $target) { 'skipped' } else { 'pass' }
-        $seconds = if ($verdict -eq 'pass' -and $times.ContainsKey($target)) { $times[$target] } else { '-' }
-        $note = '-'
-        if ($target -like '*::matrix_random*' -and (Test-Path -LiteralPath $randomNote)) {
-            $note = (Get-Content -Raw -LiteralPath $randomNote).Trim()
-        }
-        "$when`t$short`t$machine`t$target`t$verdict`t$seconds`t$note"
-    }
-    if ($rows) {
-        [System.IO.File]::AppendAllText($path, (($rows -join "`n") + "`n"), (New-Object System.Text.UTF8Encoding $false))
-    }
-}
-
 function Save-NightlyRecords {
     <#
     .SYNOPSIS
@@ -566,7 +516,8 @@ if ($WhatIf) {
     $evidence = Read-NightlyEvidence -Path $evidencePath
     $last = if ($evidence) { "$($evidence.result) at $($evidence.commit) on $($evidence.date)" } else { 'none' }
     Write-Host "   the last night: $last"
-    Write-Host '   would fetch origin, move the worktree to the branch, and exit 0 if no code changed since the last night'
+    Write-Host '   would fetch origin, move the worktree to the branch, and look for a code change since the last night'
+    Write-Host "   with no code change: would run the nightly tier alone if tests/nightly-history.tsv is $NightlyTierMaxAgeDays days old, and nothing otherwise"
     Write-Host '   would run: inillucent-testrun --cadence nightly --strict --record --summary'
     if ($DeadlineHours -gt 0) { Write-Host "   would stop whatever is still running $DeadlineHours hours after it starts, and record the night as red" }
     if (-not $SkipRelease) { Write-Host '   would run: release-all.ps1 -Targets all (five builds in parallel, fat LTO, signed and notarised)' }
@@ -579,19 +530,28 @@ if ($WhatIf) {
     return
 }
 
-New-Item -ItemType Directory -Force -Path $runDir | Out-Null
 Write-Step 'worktree'
 $commit = Initialize-Worktree
 Write-Host "   $commit"
 $previous = Read-NightlyEvidence -Path $evidencePath
 # The code the last night ran is the code tonight would run: nothing is built or tested again, and
 # latest.json keeps that night's result. The commit itself usually differs, because each night
-# commits its own timings, which Test-NightlyCodeUnchanged leaves out of the comparison.
+# commits its own timings, which Test-NightlyCodeUnchanged leaves out of the comparison. The nightly
+# tier is the exception: Test-NightlyTierDue says why it runs again when its last run is old.
+$tierOnly = $false
+$since = $null
 if (-not $Force -and $previous -and (Test-NightlyCodeUnchanged -Repository $Worktree -Since "$($previous.commit)" -Commit $commit)) {
     $since = "$($previous.commit)".Substring(0, 12)
+    $tierOnly = Test-NightlyTierDue -Path (Join-Path $Worktree 'tests/nightly-history.tsv')
+}
+if ($tierOnly) {
+    Write-Host "   no code changed since $since, but the nightly tier last ran $NightlyTierMaxAgeDays days ago or more; running that tier alone"
+} elseif ($since) {
     Write-Host "   no code changed since $since, which was $($previous.result) on $($previous.date); nothing to do. -Force runs it anyway."
     exit 0
 }
+# Made only once the night has something to run, so a night that does nothing leaves no empty folder.
+New-Item -ItemType Directory -Force -Path $runDir | Out-Null
 
 $env:CARGO_TARGET_DIR = Join-Path $Worktree 'target'
 # This machine has a network, so the HTTP client's tests fetch the real files the installer fetches
@@ -606,11 +566,14 @@ if (Test-Path -LiteralPath (Join-Path $nikaya 'src')) { $env:NIKAYA_ROOT = $nika
 Import-MsvcEnvironment | Out-Null
 
 Write-Step 'suite'
-$steps['suite'] = Invoke-Suite
+$steps['suite'] = Invoke-Suite -Selection $(if ($tierOnly) { @('--tier', 'nightly') } else { @('--cadence', 'nightly') })
 $summaryPath = Join-Path $runDir 'summary.json'
 $summary = if (Test-Path -LiteralPath $summaryPath) { Get-Content -LiteralPath $summaryPath -Raw | ConvertFrom-Json } else { $null }
 
-if ($SkipRelease) {
+if ($tierOnly) {
+    $SkipRelease = $true
+    $steps['release'] = 'skipped: no code changed since the last night'
+} elseif ($SkipRelease) {
     $steps['release'] = 'skipped: -SkipRelease'
 } else {
     Write-Step 'release'
@@ -630,7 +593,10 @@ if ($SkipRelease -or $SkipPublish) {
     Write-Step 'publish'
     $steps['publish'] = Publish-NightlyPrerelease -Commit $commit
 }
-if ($summary) { Add-NightlyHistory -Summary $summary -Commit $commit }
+if ($summary) {
+    $targets = Get-NightlyTierTargets -Runner (Join-Path $env:CARGO_TARGET_DIR 'debug/inillucent-testrun.exe')
+    Add-NightlyLedgerRows -Root $Worktree -Targets $targets -Summary $summary -Commit $commit.Substring(0, 7)
+}
 if ($NoCommit) {
     $steps['commit'] = 'skipped: -NoCommit'
 } else {
@@ -653,7 +619,7 @@ if ($red -and -not $NoTicket) {
 $json = $evidence | ConvertTo-Json -Depth 6
 [System.IO.File]::WriteAllText((Join-Path $runDir 'latest.json'), $json, (New-Object System.Text.UTF8Encoding $false))
 # The evidence a release reads is written only for the branch releases are cut from.
-if ($Branch -eq 'main') {
+if ($Branch -eq 'main' -and (Test-NightlyEvidenceReplaced -TierOnly $tierOnly -Result $result -Previous $previous)) {
     [System.IO.File]::WriteAllText($evidencePath, $json, (New-Object System.Text.UTF8Encoding $false))
 }
 
