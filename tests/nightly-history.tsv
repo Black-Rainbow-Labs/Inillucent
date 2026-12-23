@@ -98,3 +98,11 @@ stamp	commit	machine	target	verdict	seconds	note
 2026-12-09T15:45:23Z	74e61ab	machine-c9df3d5a	inillucent-compat::nightly::storm_nightly	fail	-	-
 2026-12-09T15:45:23Z	74e61ab	machine-c9df3d5a	inillucent-compat::nightly::story_large_table_nightly	pass	758.6	-
 2026-12-09T15:45:23Z	74e61ab	machine-c9df3d5a	inillucent::story_ledger_day_nightly	pass	26729	-
+2026-12-23T06:57:51Z	881fd72	machine-c9df3d5a	inillucent-compat::nightly::free_map_page_at_the_end	pass	52.7	-
+2026-12-23T06:57:51Z	881fd72	machine-c9df3d5a	inillucent-compat::nightly::matrix	pass	-	-
+2026-12-23T06:57:51Z	881fd72	machine-c9df3d5a	inillucent-compat::nightly::matrix_random	pass	-	seed=20261223 cases=4000
+2026-12-23T06:57:51Z	881fd72	machine-c9df3d5a	inillucent-compat::nightly::release_format_history	pass	657.7	-
+2026-12-23T06:57:51Z	881fd72	machine-c9df3d5a	inillucent-compat::nightly::research_corpus	pass	206.5	-
+2026-12-23T06:57:51Z	881fd72	machine-c9df3d5a	inillucent-compat::nightly::storm_nightly	pass	420.9	-
+2026-12-23T06:57:51Z	881fd72	machine-c9df3d5a	inillucent-compat::nightly::story_large_table_nightly	pass	235.2	-
+2026-12-23T06:57:51Z	881fd72	machine-c9df3d5a	inillucent::story_ledger_day_nightly	pass	3380.4	-

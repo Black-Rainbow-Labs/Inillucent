@@ -1430,11 +1430,11 @@ milliseconds = 1869139
 
 [[timing]]
 target = "inillucent-compat::nightly::free_map_page_at_the_end"
-milliseconds = 23797
+milliseconds = 52725
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#0/20"
-milliseconds = 15794167
+milliseconds = 2191569
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#0/8"
@@ -1442,7 +1442,7 @@ milliseconds = 3637612
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#1/20"
-milliseconds = 1391989
+milliseconds = 2344431
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#1/8"
@@ -1450,47 +1450,47 @@ milliseconds = 3596070
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#10/20"
-milliseconds = 16612859
+milliseconds = 2242684
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#11/20"
-milliseconds = 7833984
+milliseconds = 2192500
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#12/20"
-milliseconds = 1455412
+milliseconds = 2359343
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#13/20"
-milliseconds = 15617578
+milliseconds = 2114510
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#14/20"
-milliseconds = 16451099
+milliseconds = 2221429
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#15/20"
-milliseconds = 7560100
+milliseconds = 2200367
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#16/20"
-milliseconds = 1396936
+milliseconds = 2259622
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#17/20"
-milliseconds = 16024218
+milliseconds = 2193670
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#18/20"
-milliseconds = 1319220
+milliseconds = 989542
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#19/20"
-milliseconds = 1345559
+milliseconds = 2255678
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#2/20"
-milliseconds = 15581968
+milliseconds = 2167738
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#2/8"
@@ -1498,7 +1498,7 @@ milliseconds = 3688136
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#3/20"
-milliseconds = 1322389
+milliseconds = 989287
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#3/8"
@@ -1506,7 +1506,7 @@ milliseconds = 3596579
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#4/20"
-milliseconds = 16537652
+milliseconds = 2276028
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#4/8"
@@ -1514,7 +1514,7 @@ milliseconds = 3727162
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#5/20"
-milliseconds = 16070562
+milliseconds = 2220299
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#5/8"
@@ -1522,7 +1522,7 @@ milliseconds = 3460486
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#6/20"
-milliseconds = 1376978
+milliseconds = 2225008
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#6/8"
@@ -1530,7 +1530,7 @@ milliseconds = 3678628
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#7/20"
-milliseconds = 1327443
+milliseconds = 2102861
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#7/8"
@@ -1538,43 +1538,43 @@ milliseconds = 3553540
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#8/20"
-milliseconds = 16219743
+milliseconds = 2245612
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#9/20"
-milliseconds = 14529878
+milliseconds = 2041300
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix_random#0/4"
-milliseconds = 1023404
+milliseconds = 201505
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix_random#1/4"
-milliseconds = 1221490
+milliseconds = 205209
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix_random#2/4"
-milliseconds = 1192973
+milliseconds = 207674
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix_random#3/4"
-milliseconds = 1328926
+milliseconds = 245787
 
 [[timing]]
 target = "inillucent-compat::nightly::release_format_history"
-milliseconds = 1151048
+milliseconds = 657744
 
 [[timing]]
 target = "inillucent-compat::nightly::research_corpus"
-milliseconds = 615361
+milliseconds = 206477
 
 [[timing]]
 target = "inillucent-compat::nightly::storm_nightly"
-milliseconds = 387983
+milliseconds = 420865
 
 [[timing]]
 target = "inillucent-compat::nightly::story_large_table_nightly"
-milliseconds = 758612
+milliseconds = 235216
 
 [[timing]]
 target = "inillucent-compat::perf::processor_share"
@@ -1994,7 +1994,7 @@ milliseconds = 76860
 
 [[timing]]
 target = "inillucent::story_ledger_day_nightly"
-milliseconds = 26729038
+milliseconds = 3380420
 
 [[timing]]
 target = "inillucent::story_nikaya"
