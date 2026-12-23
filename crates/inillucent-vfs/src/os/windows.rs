@@ -35,26 +35,56 @@ use crate::error::{self, VfsError, VfsOperation, VfsResult};
 use crate::locks::HandleId;
 use crate::os::filelock::FileShm;
 use crate::os::ranges::{PENDING_BYTE, RESERVED_BYTE, SHARED_FIRST, SHARED_SIZE};
+use crate::os::windows_lock_page;
 use crate::path::DbPath;
 
 /// The name this VFS registers under.
 pub const VFS_NAME: &str = "win32";
 
 /// Reads at an absolute offset without disturbing logical file position use.
+///
+/// A read the locking protocol's own locks refuse goes on through
+/// `windows_lock_page`, which can answer fewer bytes than were asked for.
+///
+/// @param file - the open file
+/// @param offset - where to read from
+/// @param output - where the bytes go
 pub fn read_at(file: &File, offset: u64, output: &mut [u8]) -> io::Result<usize> {
-    file.seek_read(output, offset)
+    file.seek_read(output, offset).or_else(|failure| {
+        windows_lock_page::finish_read(file, failure, offset, output, |part| {
+            file.seek_read(part, offset)
+        })
+    })
 }
 
 /// Reads at an absolute offset into memory that has not been initialised.
 ///
 /// `ReadFile` only writes to the buffer, so it needs no initialised bytes to
 /// read over; see `VfsFile::read_exact_into` for why that matters. The end of
-/// the file is `Ok(0)`, as `read_at` reports it.
+/// the file is `Ok(0)`, as `read_at` reports it, and the locking protocol's own
+/// locks are handled as `read_at` handles them.
 ///
 /// @param file - the open file
 /// @param offset - where to read from
 /// @param output - where the bytes go
 pub fn read_at_spare(
+    file: &File,
+    offset: u64,
+    output: &mut [std::mem::MaybeUninit<u8>],
+) -> io::Result<usize> {
+    read_spare_once(file, offset, output).or_else(|failure| {
+        windows_lock_page::finish_read(file, failure, offset, output, |part| {
+            read_spare_once(file, offset, part)
+        })
+    })
+}
+
+/// Makes the one `ReadFile` call `read_at_spare` is built on.
+///
+/// @param file - the open file
+/// @param offset - where to read from
+/// @param output - where the bytes go
+fn read_spare_once(
     file: &File,
     offset: u64,
     output: &mut [std::mem::MaybeUninit<u8>],
@@ -88,8 +118,19 @@ pub fn read_at_spare(
 }
 
 /// Writes at an absolute offset.
+///
+/// A write the locking protocol's own locks refuse goes on through
+/// `windows_lock_page`, which can answer fewer bytes than were given.
+///
+/// @param file - the open file
+/// @param offset - where to write
+/// @param input - the bytes
 pub fn write_at(file: &File, offset: u64, input: &[u8]) -> io::Result<usize> {
-    file.seek_write(input, offset)
+    file.seek_write(input, offset).or_else(|failure| {
+        windows_lock_page::finish_write(file, failure, offset, input, |part| {
+            file.seek_write(part, offset)
+        })
+    })
 }
 
 /// Returns a file's length in bytes.

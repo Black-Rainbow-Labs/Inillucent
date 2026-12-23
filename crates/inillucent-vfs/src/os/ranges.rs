@@ -6,9 +6,10 @@
 //! different value here would make two processes believe they each hold the
 //! write lock.
 //!
-//! The bytes sit at the one-gigabyte mark, past any realistic database, so the
-//! locked region never overlaps data. They are never read or written; only
-//! locked.
+//! The bytes sit at the one gigabyte mark. A database can be larger than that,
+//! so the page that holds them is never handed out for data
+//! (`VfsFile::pages_under_the_lock_bytes`). Releases before 2.0.7 did hand it
+//! out, and `windows_lock_page` is how Windows reaches what they left there.
 
 /// The byte a writer locks to stop new readers arriving.
 pub const PENDING_BYTE: u64 = 0x4000_0000;
@@ -21,6 +22,9 @@ pub const SHARED_FIRST: u64 = PENDING_BYTE + 2;
 
 /// How many bytes the shared range covers.
 pub const SHARED_SIZE: u64 = 510;
+
+/// How many bytes the locking protocol locks, starting at [`PENDING_BYTE`].
+pub const LOCK_BYTES: u64 = SHARED_FIRST - PENDING_BYTE + SHARED_SIZE;
 
 /// The first byte of the shared-memory lock slots, within the `-shm` file.
 ///

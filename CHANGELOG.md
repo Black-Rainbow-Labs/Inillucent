@@ -10,6 +10,18 @@ fails the build when any copy of it disagrees.
 
 ## Unreleased
 
+**On Windows, a database that holds data at the 1 GiB mark can be read and written beside another
+connection.** The locking protocol locks 512 bytes at that offset, and releases before 2.0.7 stored a
+page of data there once a file grew past 1 GiB. Windows refuses an ordinary read or write of bytes
+another handle has locked, so such a file failed with `disk I/O error` and
+`The process cannot access the file because another process has locked a portion of the file. (os
+error 33)`. The Windows file layer now reads and writes those bytes through a mapped view, which
+Windows does not apply byte range locks to. The lock offsets have not moved, so a process running an
+older release still excludes this one. New files are not affected: 2.0.7 stopped using that page.
+`VACUUM` moves an old file's data out of it.
+
+## 2.11.0, 8 December 2026
+
 **Post quantum encryption with ML-KEM-1024 key pairs.** `inillucent keygen <name>` writes
 `<name>.private.key` and `<name>.public.key`, an ML-KEM-1024 key pair. ML-KEM-1024 is the key
 encapsulation of FIPS 203 and the one NSA's CNSA 2.0 requires; NIST deprecates RSA and elliptic

@@ -45,6 +45,7 @@ mod new_engine_free_map_recovery;
 mod new_engine_recovery_shapes;
 mod open_beside_a_reader;
 mod overflow_crash;
+mod past_one_gigabyte;
 mod phase2_campaigns;
 mod process_campaign;
 mod process_concurrency;

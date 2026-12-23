@@ -170,7 +170,13 @@ from that offset, as SQLite does, and on Windows a byte range lock stops every o
 reading or writing the bytes it covers. SQLite never allocates that page. Before version 2.0.7 the
 free map handed it out like any other page, so on Windows a file larger than 1 GiB that two
 processes had open failed reads and folds with `disk I/O error`, and a fold that failed part way
-left the file damaged. A file an older release wrote keeps whatever it already stores in that page.
+left the file damaged.
+
+A file an older release wrote keeps whatever it already stores in that page. On Windows those 512
+bytes are read and written through a mapped view when a lock refuses the ordinary call, because
+Windows does not apply byte range locks to a mapped view. The lock offsets are the same in every
+release, so an older release and a newer one still exclude each other. Once the data in the page is
+deleted, the page is never used again.
 
 ### The buffer pool
 

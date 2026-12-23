@@ -220,6 +220,13 @@ const UNSAFE_ALLOWED: [&str; 31] = [
     // calls are FFI, the same ground as `windows.rs`, and each block carries a
     // `SAFETY:` note about the buffer and the `OVERLAPPED` it hands the kernel.
     "crates/inillucent-vfs/src/os/windows_log.rs",
+    // **The page at the lock bytes, added by task-3495.** Releases before 2.0.7
+    // stored data in it, and Windows refuses an ordinary read or write of bytes
+    // another handle has locked. This file maps those 512 bytes, which Windows
+    // does not apply byte range locks to, with the calls `windows.rs` already
+    // makes for the shared memory file. Each block's `SAFETY:` note says how the
+    // copied range was proved to lie inside the view.
+    "crates/inillucent-vfs/src/os/windows_lock_page.rs",
     "crates/inillucent-vfs/src/os/unix.rs",
     // **The read into a buffer's reserved space, added by task-2191.**
     // `VfsFile::read_exact_into` reads a page into a frame's spare capacity, so

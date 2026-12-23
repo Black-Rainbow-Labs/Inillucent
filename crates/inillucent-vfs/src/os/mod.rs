@@ -33,6 +33,10 @@ mod platform;
 mod platform;
 
 #[cfg(windows)]
+#[path = "windows_lock_page.rs"]
+mod windows_lock_page;
+
+#[cfg(windows)]
 #[path = "windows_log.rs"]
 mod windows_log;
 
@@ -130,8 +134,8 @@ pub fn names_starting_with(
 pub fn pages_under_the_lock_bytes(base: u64, stride: u64) -> Vec<u64> {
     let stride = stride.max(1);
     let first_byte = ranges::PENDING_BYTE;
-    let last_byte = ranges::SHARED_FIRST
-        .saturating_add(ranges::SHARED_SIZE)
+    let last_byte = ranges::PENDING_BYTE
+        .saturating_add(ranges::LOCK_BYTES)
         .saturating_sub(1);
     if last_byte < base {
         return Vec::new();
