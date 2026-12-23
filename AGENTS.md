@@ -250,7 +250,7 @@ A new prerequisite name needs an answer in both workflows in the same change.
 A stopped target is reported as `UNKNOWN` under `STOPPED` with both numbers, is not retried, and the
 run exits 1. `--timeout <secs>` replaces the budget, and `--timeout 0` removes it. Do not shorten the
 budget. `inillucent::story_ledger_day_nightly` is one test, so it prints nothing until it ends, which
-takes about seven minutes alone and longer beside other suites.
+takes about seven minutes alone and took 41 minutes beside the change suite.
 
 **A run has a temporary folder of its own.** The runner makes `<temp>/inillucent-tests/run-<pid>`,
 points `TMP`, `TEMP` and `TMPDIR` at it for everything it starts, and removes it when the run ends.
