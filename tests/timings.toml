@@ -14,7 +14,7 @@ milliseconds = 25
 
 [[timing]]
 target = "inillucent-alloc::lib"
-milliseconds = 25
+milliseconds = 26
 
 [[timing]]
 target = "inillucent-base::fuzz_seeded"
@@ -22,255 +22,255 @@ milliseconds = 25
 
 [[timing]]
 target = "inillucent-base::lib"
-milliseconds = 776
+milliseconds = 376
 
 [[timing]]
 target = "inillucent-bench::inillucent-bench"
-milliseconds = 794032
+milliseconds = 297475
 
 [[timing]]
 target = "inillucent-catalog::lib"
-milliseconds = 777
+milliseconds = 75
 
 [[timing]]
 target = "inillucent-cli::inillucent"
-milliseconds = 376
+milliseconds = 25
 
 [[timing]]
 target = "inillucent-cli::inillucent-shell"
-milliseconds = 176
+milliseconds = 25
 
 [[timing]]
 target = "inillucent-cli::lib"
-milliseconds = 9782
-
-[[timing]]
-target = "inillucent-compat::differential::add_column"
-milliseconds = 51347
-
-[[timing]]
-target = "inillucent-compat::differential::advanced_sql"
-milliseconds = 150881
-
-[[timing]]
-target = "inillucent-compat::differential::attach"
-milliseconds = 57484
-
-[[timing]]
-target = "inillucent-compat::differential::bulk_insert"
-milliseconds = 40810
-
-[[timing]]
-target = "inillucent-compat::differential::catalog"
-milliseconds = 12301
-
-[[timing]]
-target = "inillucent-compat::differential::cli"
-milliseconds = 638290
-
-[[timing]]
-target = "inillucent-compat::differential::differential"
-milliseconds = 79084
-
-[[timing]]
-target = "inillucent-compat::differential::differential_part8"
-milliseconds = 64820
-
-[[timing]]
-target = "inillucent-compat::differential::dml_differential"
-milliseconds = 105849
-
-[[timing]]
-target = "inillucent-compat::differential::dml_subqueries"
-milliseconds = 14785
-
-[[timing]]
-target = "inillucent-compat::differential::foreign_keys"
-milliseconds = 43809
-
-[[timing]]
-target = "inillucent-compat::differential::fts5"
-milliseconds = 63483
-
-[[timing]]
-target = "inillucent-compat::differential::fts5_parity"
-milliseconds = 268502
-
-[[timing]]
-target = "inillucent-compat::differential::group_by"
-milliseconds = 3779
-
-[[timing]]
-target = "inillucent-compat::differential::index_build_spill"
-milliseconds = 42315
-
-[[timing]]
-target = "inillucent-compat::differential::insert_select_spill"
-milliseconds = 64431
-
-[[timing]]
-target = "inillucent-compat::differential::json"
-milliseconds = 10283
-
-[[timing]]
-target = "inillucent-compat::differential::lifecycle"
-milliseconds = 1777
-
-[[timing]]
-target = "inillucent-compat::differential::merge_join"
-milliseconds = 9785
-
-[[timing]]
-target = "inillucent-compat::differential::migrate_sqlite"
-milliseconds = 401715
-
-[[timing]]
-target = "inillucent-compat::differential::new_engine_ddl"
-milliseconds = 78330
-
-[[timing]]
-target = "inillucent-compat::differential::new_engine_differential"
-milliseconds = 2278
-
-[[timing]]
-target = "inillucent-compat::differential::new_engine_extents"
-milliseconds = 106855
-
-[[timing]]
-target = "inillucent-compat::differential::new_engine_long_keys"
-milliseconds = 1096260
-
-[[timing]]
-target = "inillucent-compat::differential::new_engine_pragma"
-milliseconds = 22300
-
-[[timing]]
-target = "inillucent-compat::differential::new_engine_vtab"
-milliseconds = 154906
-
-[[timing]]
-target = "inillucent-compat::differential::new_engine_writes"
-milliseconds = 150886
-
-[[timing]]
-target = "inillucent-compat::differential::numeric_text"
-milliseconds = 1277
-
-[[timing]]
-target = "inillucent-compat::differential::operator_spill"
-milliseconds = 23291
-
-[[timing]]
-target = "inillucent-compat::differential::oracle"
-milliseconds = 777
-
-[[timing]]
-target = "inillucent-compat::differential::ordering"
-milliseconds = 67433
-
-[[timing]]
-target = "inillucent-compat::differential::partial_rows"
-milliseconds = 15288
-
-[[timing]]
-target = "inillucent-compat::differential::planner"
-milliseconds = 23295
-
-[[timing]]
-target = "inillucent-compat::differential::pragma"
-milliseconds = 28297
-
-[[timing]]
-target = "inillucent-compat::differential::registers"
 milliseconds = 2277
 
 [[timing]]
-target = "inillucent-compat::differential::result_names_and_codes"
-milliseconds = 20290
+target = "inillucent-compat::differential::add_column"
+milliseconds = 4354
 
 [[timing]]
-target = "inillucent-compat::differential::rowid_hint"
-milliseconds = 10284
+target = "inillucent-compat::differential::advanced_sql"
+milliseconds = 17296
 
 [[timing]]
-target = "inillucent-compat::differential::rtree"
-milliseconds = 17786
+target = "inillucent-compat::differential::attach"
+milliseconds = 3308
 
 [[timing]]
-target = "inillucent-compat::differential::schema_forms"
-milliseconds = 79389
+target = "inillucent-compat::differential::bulk_insert"
+milliseconds = 4313
 
 [[timing]]
-target = "inillucent-compat::differential::semantics"
-milliseconds = 343933
+target = "inillucent-compat::differential::catalog"
+milliseconds = 1277
 
 [[timing]]
-target = "inillucent-compat::differential::services"
-milliseconds = 2278
+target = "inillucent-compat::differential::cli"
+milliseconds = 236296
 
 [[timing]]
-target = "inillucent-compat::differential::syntax"
+target = "inillucent-compat::differential::differential"
+milliseconds = 4815
+
+[[timing]]
+target = "inillucent-compat::differential::differential_part8"
+milliseconds = 55314
+
+[[timing]]
+target = "inillucent-compat::differential::dml_differential"
+milliseconds = 10285
+
+[[timing]]
+target = "inillucent-compat::differential::dml_subqueries"
+milliseconds = 776
+
+[[timing]]
+target = "inillucent-compat::differential::foreign_keys"
+milliseconds = 3279
+
+[[timing]]
+target = "inillucent-compat::differential::fts5"
+milliseconds = 5317
+
+[[timing]]
+target = "inillucent-compat::differential::fts5_parity"
+milliseconds = 14257
+
+[[timing]]
+target = "inillucent-compat::differential::group_by"
 milliseconds = 376
 
 [[timing]]
+target = "inillucent-compat::differential::index_build_spill"
+milliseconds = 10318
+
+[[timing]]
+target = "inillucent-compat::differential::insert_select_spill"
+milliseconds = 7330
+
+[[timing]]
+target = "inillucent-compat::differential::json"
+milliseconds = 377
+
+[[timing]]
+target = "inillucent-compat::differential::lifecycle"
+milliseconds = 176
+
+[[timing]]
+target = "inillucent-compat::differential::merge_join"
+milliseconds = 776
+
+[[timing]]
+target = "inillucent-compat::differential::migrate_sqlite"
+milliseconds = 30876
+
+[[timing]]
+target = "inillucent-compat::differential::new_engine_ddl"
+milliseconds = 5302
+
+[[timing]]
+target = "inillucent-compat::differential::new_engine_differential"
+milliseconds = 376
+
+[[timing]]
+target = "inillucent-compat::differential::new_engine_extents"
+milliseconds = 11285
+
+[[timing]]
+target = "inillucent-compat::differential::new_engine_long_keys"
+milliseconds = 98855
+
+[[timing]]
+target = "inillucent-compat::differential::new_engine_pragma"
+milliseconds = 1294
+
+[[timing]]
+target = "inillucent-compat::differential::new_engine_vtab"
+milliseconds = 27308
+
+[[timing]]
+target = "inillucent-compat::differential::new_engine_writes"
+milliseconds = 17810
+
+[[timing]]
+target = "inillucent-compat::differential::numeric_text"
+milliseconds = 376
+
+[[timing]]
+target = "inillucent-compat::differential::operator_spill"
+milliseconds = 6980
+
+[[timing]]
+target = "inillucent-compat::differential::oracle"
+milliseconds = 176
+
+[[timing]]
+target = "inillucent-compat::differential::ordering"
+milliseconds = 4331
+
+[[timing]]
+target = "inillucent-compat::differential::partial_rows"
+milliseconds = 2778
+
+[[timing]]
+target = "inillucent-compat::differential::planner"
+milliseconds = 2342
+
+[[timing]]
+target = "inillucent-compat::differential::pragma"
+milliseconds = 5406
+
+[[timing]]
+target = "inillucent-compat::differential::registers"
+milliseconds = 377
+
+[[timing]]
+target = "inillucent-compat::differential::result_names_and_codes"
+milliseconds = 1277
+
+[[timing]]
+target = "inillucent-compat::differential::rowid_hint"
+milliseconds = 778
+
+[[timing]]
+target = "inillucent-compat::differential::rtree"
+milliseconds = 1279
+
+[[timing]]
+target = "inillucent-compat::differential::schema_forms"
+milliseconds = 7816
+
+[[timing]]
+target = "inillucent-compat::differential::semantics"
+milliseconds = 24324
+
+[[timing]]
+target = "inillucent-compat::differential::services"
+milliseconds = 176
+
+[[timing]]
+target = "inillucent-compat::differential::syntax"
+milliseconds = 176
+
+[[timing]]
 target = "inillucent-compat::differential::temp_objects"
-milliseconds = 11284
+milliseconds = 777
 
 [[timing]]
 target = "inillucent-compat::differential::trigger_depth"
-milliseconds = 50856
+milliseconds = 4308
 
 [[timing]]
 target = "inillucent-compat::differential::usage_corpus"
-milliseconds = 1310368
+milliseconds = 358058
 
 [[timing]]
 target = "inillucent-compat::durability::add_column_crash"
-milliseconds = 878215
+milliseconds = 450856
 
 [[timing]]
 target = "inillucent-compat::durability::auto_vacuum_crash"
-milliseconds = 804412
+milliseconds = 1111497
 
 [[timing]]
 target = "inillucent-compat::durability::btree_model"
-milliseconds = 3281
+milliseconds = 2278
 
 [[timing]]
 target = "inillucent-compat::durability::bulk_build_crash"
-milliseconds = 326035
+milliseconds = 119177
 
 [[timing]]
 target = "inillucent-compat::durability::bulk_insert_crash"
-milliseconds = 61820
+milliseconds = 74748
 
 [[timing]]
 target = "inillucent-compat::durability::busy_timeout"
-milliseconds = 17787
+milliseconds = 6785
 
 [[timing]]
 target = "inillucent-compat::durability::checkpoint_sync_crash"
-milliseconds = 275508
+milliseconds = 112483
 
 [[timing]]
 target = "inillucent-compat::durability::concurrency"
-milliseconds = 15786
+milliseconds = 6780
 
 [[timing]]
 target = "inillucent-compat::durability::corruption"
-milliseconds = 1419236
+milliseconds = 155887
 
 [[timing]]
 target = "inillucent-compat::durability::durability"
-milliseconds = 1210108
+milliseconds = 1522955
 
 [[timing]]
 target = "inillucent-compat::durability::encrypted_crash"
-milliseconds = 281674
+milliseconds = 245175
 
 [[timing]]
 target = "inillucent-compat::durability::environment"
-milliseconds = 99517
+milliseconds = 10290
 
 [[timing]]
 target = "inillucent-compat::durability::fault_shapes"
@@ -278,15 +278,15 @@ milliseconds = 17788
 
 [[timing]]
 target = "inillucent-compat::durability::fault_sweep"
-milliseconds = 175
+milliseconds = 176
 
 [[timing]]
 target = "inillucent-compat::durability::faults"
-milliseconds = 76
+milliseconds = 75
 
 [[timing]]
 target = "inillucent-compat::durability::file_damage"
-milliseconds = 52839
+milliseconds = 6799
 
 [[timing]]
 target = "inillucent-compat::durability::fold_protocol"
@@ -294,35 +294,35 @@ milliseconds = 376
 
 [[timing]]
 target = "inillucent-compat::durability::free_map_checkpoint_crash"
-milliseconds = 312145
+milliseconds = 147084
 
 [[timing]]
 target = "inillucent-compat::durability::journal_restore_oplock"
-milliseconds = 2778
+milliseconds = 176
 
 [[timing]]
 target = "inillucent-compat::durability::large_transactions"
-milliseconds = 6779
+milliseconds = 2778
 
 [[timing]]
 target = "inillucent-compat::durability::log_oplock"
-milliseconds = 30302
+milliseconds = 10920
 
 [[timing]]
 target = "inillucent-compat::durability::log_roll_between_connections"
-milliseconds = 24797
+milliseconds = 4900
 
 [[timing]]
 target = "inillucent-compat::durability::logical_split_crash"
-milliseconds = 200125
+milliseconds = 159229
 
 [[timing]]
 target = "inillucent-compat::durability::long_key_crash"
-milliseconds = 701634
+milliseconds = 583868
 
 [[timing]]
 target = "inillucent-compat::durability::multi_database_crash"
-milliseconds = 75351
+milliseconds = 49312
 
 [[timing]]
 target = "inillucent-compat::durability::new_engine_free_map_recovery"
@@ -330,91 +330,95 @@ milliseconds = 75
 
 [[timing]]
 target = "inillucent-compat::durability::new_engine_recovery_shapes"
-milliseconds = 14790
+milliseconds = 17289
 
 [[timing]]
 target = "inillucent-compat::durability::open_beside_a_reader"
-milliseconds = 14287
+milliseconds = 14790
 
 [[timing]]
 target = "inillucent-compat::durability::overflow_crash"
-milliseconds = 348740
+milliseconds = 240439
+
+[[timing]]
+target = "inillucent-compat::durability::past_one_gigabyte"
+milliseconds = 32104
 
 [[timing]]
 target = "inillucent-compat::durability::phase2_campaigns"
-milliseconds = 175
+milliseconds = 176
 
 [[timing]]
 target = "inillucent-compat::durability::process_campaign"
-milliseconds = 713822
+milliseconds = 199031
 
 [[timing]]
 target = "inillucent-compat::durability::process_concurrency"
-milliseconds = 445220
+milliseconds = 84624
 
 [[timing]]
 target = "inillucent-compat::durability::process_crash"
-milliseconds = 605314
+milliseconds = 197853
 
 [[timing]]
 target = "inillucent-compat::durability::process_create"
-milliseconds = 547911
+milliseconds = 169129
 
 [[timing]]
 target = "inillucent-compat::durability::process_deferred"
-milliseconds = 21356
+milliseconds = 7353
 
 [[timing]]
 target = "inillucent-compat::durability::process_interleavings"
-milliseconds = 17789
+milliseconds = 2283
 
 [[timing]]
 target = "inillucent-compat::durability::process_journal_handoff"
-milliseconds = 78329
+milliseconds = 13397
 
 [[timing]]
 target = "inillucent-compat::durability::process_maintenance"
-milliseconds = 38823
+milliseconds = 13458
 
 [[timing]]
 target = "inillucent-compat::durability::process_readers"
-milliseconds = 196412
+milliseconds = 17354
 
 [[timing]]
 target = "inillucent-compat::durability::process_schema_change"
-milliseconds = 19291
+milliseconds = 2290
 
 [[timing]]
 target = "inillucent-compat::durability::process_storm"
-milliseconds = 176759
+milliseconds = 98936
 
 [[timing]]
 target = "inillucent-compat::durability::read_only_connection"
-milliseconds = 5280
+milliseconds = 376
 
 [[timing]]
 target = "inillucent-compat::durability::recovery_discard_runs_once"
-milliseconds = 4279
+milliseconds = 376
 
 [[timing]]
 target = "inillucent-compat::durability::reindex_crash"
-milliseconds = 607287
+milliseconds = 556809
 
 [[timing]]
 target = "inillucent-compat::durability::restored_copy_under_newer_log"
-milliseconds = 11784
+milliseconds = 376
 
 [[timing]]
 target = "inillucent-compat::durability::reused_key_extent"
-milliseconds = 6281
+milliseconds = 376
 
 [[timing]]
 target = "inillucent-compat::durability::search_crash"
-milliseconds = 351045
+milliseconds = 467346
 
 [[timing]]
 target = "inillucent-compat::durability::shared_page_leak"
-milliseconds = 777
+milliseconds = 779
 
 [[timing]]
 target = "inillucent-compat::durability::storage_failure"
@@ -422,179 +426,179 @@ milliseconds = 778
 
 [[timing]]
 target = "inillucent-compat::durability::story_nikaya_crash"
-milliseconds = 39308
+milliseconds = 4303
 
 [[timing]]
 target = "inillucent-compat::durability::two_connections_end_a_transaction"
-milliseconds = 9784
-
-[[timing]]
-target = "inillucent-compat::durability::vacuum_crash"
-milliseconds = 477597
-
-[[timing]]
-target = "inillucent-compat::durability::wal_crash"
-milliseconds = 535623
-
-[[timing]]
-target = "inillucent-compat::durability::wide_row_crash"
-milliseconds = 421788
-
-[[timing]]
-target = "inillucent-compat::e2e::budgets"
-milliseconds = 6781
-
-[[timing]]
-target = "inillucent-compat::e2e::cli_arguments"
-milliseconds = 1276
-
-[[timing]]
-target = "inillucent-compat::e2e::cli_batch"
-milliseconds = 6781
-
-[[timing]]
-target = "inillucent-compat::e2e::cli_commands"
-milliseconds = 105349
-
-[[timing]]
-target = "inillucent-compat::e2e::cli_round_trips"
-milliseconds = 23796
-
-[[timing]]
-target = "inillucent-compat::e2e::confinement"
-milliseconds = 22291
-
-[[timing]]
-target = "inillucent-compat::e2e::dot_commands"
-milliseconds = 22291
-
-[[timing]]
-target = "inillucent-compat::e2e::format_three"
-milliseconds = 8785
-
-[[timing]]
-target = "inillucent-compat::e2e::held_inserts"
-milliseconds = 36799
-
-[[timing]]
-target = "inillucent-compat::e2e::mcp_cancel"
-milliseconds = 4781
-
-[[timing]]
-target = "inillucent-compat::e2e::mcp_per_call"
-milliseconds = 16791
-
-[[timing]]
-target = "inillucent-compat::e2e::mcp_replay"
-milliseconds = 4279
-
-[[timing]]
-target = "inillucent-compat::e2e::mcp_session"
-milliseconds = 18287
-
-[[timing]]
-target = "inillucent-compat::e2e::mcp_wire"
-milliseconds = 20292
-
-[[timing]]
-target = "inillucent-compat::e2e::migrate_realistic"
-milliseconds = 28799
-
-[[timing]]
-target = "inillucent-compat::e2e::release_format"
-milliseconds = 1326712
-
-[[timing]]
-target = "inillucent-compat::e2e::setup_embeddings"
-milliseconds = 2277
-
-[[timing]]
-target = "inillucent-compat::e2e::shell_command_line"
-milliseconds = 16293
-
-[[timing]]
-target = "inillucent-compat::e2e::shell_output"
-milliseconds = 1277
-
-[[timing]]
-target = "inillucent-compat::e2e::shell_read_only"
-milliseconds = 5281
-
-[[timing]]
-target = "inillucent-compat::e2e::sqlite_dump_load"
-milliseconds = 7279
-
-[[timing]]
-target = "inillucent-compat::engine::add_column_without_rewrite"
 milliseconds = 777
 
 [[timing]]
-target = "inillucent-compat::engine::analyze_reopen"
-milliseconds = 37811
+target = "inillucent-compat::durability::vacuum_crash"
+milliseconds = 648529
 
 [[timing]]
-target = "inillucent-compat::engine::analyze_same_session"
-milliseconds = 2278
+target = "inillucent-compat::durability::wal_crash"
+milliseconds = 578411
 
 [[timing]]
-target = "inillucent-compat::engine::append_load_density"
-milliseconds = 16787
+target = "inillucent-compat::durability::wide_row_crash"
+milliseconds = 316062
 
 [[timing]]
-target = "inillucent-compat::engine::auto_vacuum"
-milliseconds = 9782
+target = "inillucent-compat::e2e::budgets"
+milliseconds = 782
 
 [[timing]]
-target = "inillucent-compat::engine::autoindex_reopen"
-milliseconds = 8283
+target = "inillucent-compat::e2e::cli_arguments"
+milliseconds = 176
 
 [[timing]]
-target = "inillucent-compat::engine::automatic_index_answers"
-milliseconds = 11786
+target = "inillucent-compat::e2e::cli_batch"
+milliseconds = 378
 
 [[timing]]
-target = "inillucent-compat::engine::automatic_index_speed"
-milliseconds = 5278
+target = "inillucent-compat::e2e::cli_commands"
+milliseconds = 28445
 
 [[timing]]
-target = "inillucent-compat::engine::budget"
-milliseconds = 3778
+target = "inillucent-compat::e2e::cli_round_trips"
+milliseconds = 5382
 
 [[timing]]
-target = "inillucent-compat::engine::bulk_insert_storage"
-milliseconds = 17288
+target = "inillucent-compat::e2e::confinement"
+milliseconds = 4836
 
 [[timing]]
-target = "inillucent-compat::engine::bulk_write_log"
-milliseconds = 5281
+target = "inillucent-compat::e2e::dot_commands"
+milliseconds = 7895
 
 [[timing]]
-target = "inillucent-compat::engine::chunk_text"
-milliseconds = 3278
+target = "inillucent-compat::e2e::format_three"
+milliseconds = 1276
 
 [[timing]]
-target = "inillucent-compat::engine::compiled_chain_reuse"
-milliseconds = 32800
+target = "inillucent-compat::e2e::held_inserts"
+milliseconds = 3303
 
 [[timing]]
-target = "inillucent-compat::engine::conformance"
-milliseconds = 1281
-
-[[timing]]
-target = "inillucent-compat::engine::connection_isolation"
-milliseconds = 7783
-
-[[timing]]
-target = "inillucent-compat::engine::correlated_repeated_values"
+target = "inillucent-compat::e2e::mcp_cancel"
 milliseconds = 1777
 
 [[timing]]
+target = "inillucent-compat::e2e::mcp_per_call"
+milliseconds = 1779
+
+[[timing]]
+target = "inillucent-compat::e2e::mcp_replay"
+milliseconds = 376
+
+[[timing]]
+target = "inillucent-compat::e2e::mcp_session"
+milliseconds = 11791
+
+[[timing]]
+target = "inillucent-compat::e2e::mcp_wire"
+milliseconds = 3793
+
+[[timing]]
+target = "inillucent-compat::e2e::migrate_realistic"
+milliseconds = 3823
+
+[[timing]]
+target = "inillucent-compat::e2e::release_format"
+milliseconds = 199954
+
+[[timing]]
+target = "inillucent-compat::e2e::setup_embeddings"
+milliseconds = 376
+
+[[timing]]
+target = "inillucent-compat::e2e::shell_command_line"
+milliseconds = 12285
+
+[[timing]]
+target = "inillucent-compat::e2e::shell_output"
+milliseconds = 176
+
+[[timing]]
+target = "inillucent-compat::e2e::shell_read_only"
+milliseconds = 376
+
+[[timing]]
+target = "inillucent-compat::e2e::sqlite_dump_load"
+milliseconds = 376
+
+[[timing]]
+target = "inillucent-compat::engine::add_column_without_rewrite"
+milliseconds = 378
+
+[[timing]]
+target = "inillucent-compat::engine::analyze_reopen"
+milliseconds = 2805
+
+[[timing]]
+target = "inillucent-compat::engine::analyze_same_session"
+milliseconds = 376
+
+[[timing]]
+target = "inillucent-compat::engine::append_load_density"
+milliseconds = 2277
+
+[[timing]]
+target = "inillucent-compat::engine::auto_vacuum"
+milliseconds = 2279
+
+[[timing]]
+target = "inillucent-compat::engine::autoindex_reopen"
+milliseconds = 1276
+
+[[timing]]
+target = "inillucent-compat::engine::automatic_index_answers"
+milliseconds = 776
+
+[[timing]]
+target = "inillucent-compat::engine::automatic_index_speed"
+milliseconds = 775
+
+[[timing]]
+target = "inillucent-compat::engine::budget"
+milliseconds = 376
+
+[[timing]]
+target = "inillucent-compat::engine::bulk_insert_storage"
+milliseconds = 2279
+
+[[timing]]
+target = "inillucent-compat::engine::bulk_write_log"
+milliseconds = 5282
+
+[[timing]]
+target = "inillucent-compat::engine::chunk_text"
+milliseconds = 376
+
+[[timing]]
+target = "inillucent-compat::engine::compiled_chain_reuse"
+milliseconds = 2280
+
+[[timing]]
+target = "inillucent-compat::engine::conformance"
+milliseconds = 176
+
+[[timing]]
+target = "inillucent-compat::engine::connection_isolation"
+milliseconds = 777
+
+[[timing]]
+target = "inillucent-compat::engine::correlated_repeated_values"
+milliseconds = 176
+
+[[timing]]
 target = "inillucent-compat::engine::ddl_schema_scale"
-milliseconds = 11284
+milliseconds = 2278
 
 [[timing]]
 target = "inillucent-compat::engine::delete_order"
-milliseconds = 2779
+milliseconds = 1276
 
 [[timing]]
 target = "inillucent-compat::engine::derived_table_lookup_work"
@@ -602,295 +606,295 @@ milliseconds = 778
 
 [[timing]]
 target = "inillucent-compat::engine::dml"
-milliseconds = 16287
+milliseconds = 1778
 
 [[timing]]
 target = "inillucent-compat::engine::embed_direct_only"
-milliseconds = 9285
-
-[[timing]]
-target = "inillucent-compat::engine::encryption_at_rest"
-milliseconds = 428803
-
-[[timing]]
-target = "inillucent-compat::engine::expression_index_covering"
-milliseconds = 3779
-
-[[timing]]
-target = "inillucent-compat::engine::expression_index_shapes"
-milliseconds = 13786
-
-[[timing]]
-target = "inillucent-compat::engine::format_refusal"
-milliseconds = 9785
-
-[[timing]]
-target = "inillucent-compat::engine::fts5_bulk_edits"
-milliseconds = 10285
-
-[[timing]]
-target = "inillucent-compat::engine::fts5_commit_cost"
-milliseconds = 88561
-
-[[timing]]
-target = "inillucent-compat::engine::fts5_legacy_layout"
-milliseconds = 6784
-
-[[timing]]
-target = "inillucent-compat::engine::fts5_query_cost"
-milliseconds = 5782
-
-[[timing]]
-target = "inillucent-compat::engine::fts5_segments"
-milliseconds = 100515
-
-[[timing]]
-target = "inillucent-compat::engine::functions"
-milliseconds = 11285
-
-[[timing]]
-target = "inillucent-compat::engine::hostile"
-milliseconds = 39305
-
-[[timing]]
-target = "inillucent-compat::engine::import_memory"
-milliseconds = 6781
-
-[[timing]]
-target = "inillucent-compat::engine::levers"
-milliseconds = 9782
-
-[[timing]]
-target = "inillucent-compat::engine::limited_writes"
-milliseconds = 12284
-
-[[timing]]
-target = "inillucent-compat::engine::long_index_keys_small_page"
 milliseconds = 376
 
 [[timing]]
-target = "inillucent-compat::engine::long_keys_at_every_page_size"
-milliseconds = 596676
+target = "inillucent-compat::engine::encryption_at_rest"
+milliseconds = 92648
 
 [[timing]]
-target = "inillucent-compat::engine::maintenance_speed"
-milliseconds = 8282
+target = "inillucent-compat::engine::expression_index_covering"
+milliseconds = 376
 
 [[timing]]
-target = "inillucent-compat::engine::max_page_count"
-milliseconds = 9782
-
-[[timing]]
-target = "inillucent-compat::engine::module_stages"
-milliseconds = 81546
-
-[[timing]]
-target = "inillucent-compat::engine::multi_database_commit"
-milliseconds = 14288
-
-[[timing]]
-target = "inillucent-compat::engine::multi_database_names"
-milliseconds = 8788
-
-[[timing]]
-target = "inillucent-compat::engine::multi_database_participants"
-milliseconds = 4278
-
-[[timing]]
-target = "inillucent-compat::engine::new_engine_connect"
-milliseconds = 7281
-
-[[timing]]
-target = "inillucent-compat::engine::new_engine_create"
-milliseconds = 19300
-
-[[timing]]
-target = "inillucent-compat::engine::new_engine_explain"
-milliseconds = 5781
-
-[[timing]]
-target = "inillucent-compat::engine::new_engine_extent_packing"
-milliseconds = 21292
-
-[[timing]]
-target = "inillucent-compat::engine::new_engine_log_lead"
-milliseconds = 7781
-
-[[timing]]
-target = "inillucent-compat::engine::new_engine_log_retire"
-milliseconds = 157789
-
-[[timing]]
-target = "inillucent-compat::engine::new_engine_page_ownership"
-milliseconds = 63959
-
-[[timing]]
-target = "inillucent-compat::engine::new_engine_rollback"
-milliseconds = 6780
-
-[[timing]]
-target = "inillucent-compat::engine::new_engine_search"
-milliseconds = 3277
-
-[[timing]]
-target = "inillucent-compat::engine::new_engine_slt"
-milliseconds = 2278
-
-[[timing]]
-target = "inillucent-compat::engine::new_engine_statement"
-milliseconds = 8781
-
-[[timing]]
-target = "inillucent-compat::engine::new_engine_subquery"
-milliseconds = 23294
-
-[[timing]]
-target = "inillucent-compat::engine::new_engine_surface"
-milliseconds = 81334
-
-[[timing]]
-target = "inillucent-compat::engine::new_engine_tree_identity"
-milliseconds = 4279
-
-[[timing]]
-target = "inillucent-compat::engine::new_engine_vtab_stream"
-milliseconds = 5279
-
-[[timing]]
-target = "inillucent-compat::engine::order_limit_walk"
-milliseconds = 6279
-
-[[timing]]
-target = "inillucent-compat::engine::page_sizes"
-milliseconds = 262017
-
-[[timing]]
-target = "inillucent-compat::engine::plan_cache"
-milliseconds = 9282
-
-[[timing]]
-target = "inillucent-compat::engine::planner_choices"
-milliseconds = 16728
-
-[[timing]]
-target = "inillucent-compat::engine::pqs_differential"
-milliseconds = 6281
-
-[[timing]]
-target = "inillucent-compat::engine::pragma_versions_across_connections"
-milliseconds = 5285
-
-[[timing]]
-target = "inillucent-compat::engine::prepared_schema"
+target = "inillucent-compat::engine::expression_index_shapes"
 milliseconds = 1777
 
 [[timing]]
-target = "inillucent-compat::engine::put_stages"
-milliseconds = 66334
+target = "inillucent-compat::engine::format_refusal"
+milliseconds = 776
 
 [[timing]]
-target = "inillucent-compat::engine::range_delete_work"
-milliseconds = 18790
+target = "inillucent-compat::engine::fts5_bulk_edits"
+milliseconds = 1778
 
 [[timing]]
-target = "inillucent-compat::engine::readonly_pragmas"
+target = "inillucent-compat::engine::fts5_commit_cost"
+milliseconds = 14849
+
+[[timing]]
+target = "inillucent-compat::engine::fts5_legacy_layout"
+milliseconds = 376
+
+[[timing]]
+target = "inillucent-compat::engine::fts5_query_cost"
+milliseconds = 1776
+
+[[timing]]
+target = "inillucent-compat::engine::fts5_segments"
+milliseconds = 10783
+
+[[timing]]
+target = "inillucent-compat::engine::functions"
+milliseconds = 1277
+
+[[timing]]
+target = "inillucent-compat::engine::hostile"
+milliseconds = 4854
+
+[[timing]]
+target = "inillucent-compat::engine::import_memory"
+milliseconds = 3280
+
+[[timing]]
+target = "inillucent-compat::engine::levers"
+milliseconds = 776
+
+[[timing]]
+target = "inillucent-compat::engine::limited_writes"
+milliseconds = 1777
+
+[[timing]]
+target = "inillucent-compat::engine::long_index_keys_small_page"
 milliseconds = 175
 
 [[timing]]
+target = "inillucent-compat::engine::long_keys_at_every_page_size"
+milliseconds = 116162
+
+[[timing]]
+target = "inillucent-compat::engine::maintenance_speed"
+milliseconds = 776
+
+[[timing]]
+target = "inillucent-compat::engine::max_page_count"
+milliseconds = 777
+
+[[timing]]
+target = "inillucent-compat::engine::module_stages"
+milliseconds = 10364
+
+[[timing]]
+target = "inillucent-compat::engine::multi_database_commit"
+milliseconds = 776
+
+[[timing]]
+target = "inillucent-compat::engine::multi_database_names"
+milliseconds = 1278
+
+[[timing]]
+target = "inillucent-compat::engine::multi_database_participants"
+milliseconds = 376
+
+[[timing]]
+target = "inillucent-compat::engine::new_engine_connect"
+milliseconds = 776
+
+[[timing]]
+target = "inillucent-compat::engine::new_engine_create"
+milliseconds = 2284
+
+[[timing]]
+target = "inillucent-compat::engine::new_engine_explain"
+milliseconds = 376
+
+[[timing]]
+target = "inillucent-compat::engine::new_engine_extent_packing"
+milliseconds = 3945
+
+[[timing]]
+target = "inillucent-compat::engine::new_engine_log_lead"
+milliseconds = 1778
+
+[[timing]]
+target = "inillucent-compat::engine::new_engine_log_retire"
+milliseconds = 36340
+
+[[timing]]
+target = "inillucent-compat::engine::new_engine_page_ownership"
+milliseconds = 7356
+
+[[timing]]
+target = "inillucent-compat::engine::new_engine_rollback"
+milliseconds = 377
+
+[[timing]]
+target = "inillucent-compat::engine::new_engine_search"
+milliseconds = 175
+
+[[timing]]
+target = "inillucent-compat::engine::new_engine_slt"
+milliseconds = 176
+
+[[timing]]
+target = "inillucent-compat::engine::new_engine_statement"
+milliseconds = 1279
+
+[[timing]]
+target = "inillucent-compat::engine::new_engine_subquery"
+milliseconds = 1789
+
+[[timing]]
+target = "inillucent-compat::engine::new_engine_surface"
+milliseconds = 6372
+
+[[timing]]
+target = "inillucent-compat::engine::new_engine_tree_identity"
+milliseconds = 376
+
+[[timing]]
+target = "inillucent-compat::engine::new_engine_vtab_stream"
+milliseconds = 775
+
+[[timing]]
+target = "inillucent-compat::engine::order_limit_walk"
+milliseconds = 779
+
+[[timing]]
+target = "inillucent-compat::engine::page_sizes"
+milliseconds = 17465
+
+[[timing]]
+target = "inillucent-compat::engine::plan_cache"
+milliseconds = 776
+
+[[timing]]
+target = "inillucent-compat::engine::planner_choices"
+milliseconds = 3281
+
+[[timing]]
+target = "inillucent-compat::engine::pqs_differential"
+milliseconds = 776
+
+[[timing]]
+target = "inillucent-compat::engine::pragma_versions_across_connections"
+milliseconds = 777
+
+[[timing]]
+target = "inillucent-compat::engine::prepared_schema"
+milliseconds = 176
+
+[[timing]]
+target = "inillucent-compat::engine::put_stages"
+milliseconds = 7295
+
+[[timing]]
+target = "inillucent-compat::engine::range_delete_work"
+milliseconds = 2278
+
+[[timing]]
+target = "inillucent-compat::engine::readonly_pragmas"
+milliseconds = 25
+
+[[timing]]
 target = "inillucent-compat::engine::reentrant_connection"
-milliseconds = 2778
+milliseconds = 175
 
 [[timing]]
 target = "inillucent-compat::engine::reindex_without_rowid"
-milliseconds = 5282
+milliseconds = 776
 
 [[timing]]
 target = "inillucent-compat::engine::rollback_restores_modules"
-milliseconds = 3778
+milliseconds = 175
 
 [[timing]]
 target = "inillucent-compat::engine::rowid_after_tail_delete"
-milliseconds = 3780
+milliseconds = 176
 
 [[timing]]
 target = "inillucent-compat::engine::schema_function_policy"
-milliseconds = 8281
+milliseconds = 777
 
 [[timing]]
 target = "inillucent-compat::engine::scratch_memory_flat"
-milliseconds = 21290
+milliseconds = 11869
 
 [[timing]]
 target = "inillucent-compat::engine::search"
-milliseconds = 67365
+milliseconds = 7865
 
 [[timing]]
 target = "inillucent-compat::engine::search_facet_compare"
-milliseconds = 13786
+milliseconds = 1276
 
 [[timing]]
 target = "inillucent-compat::engine::search_facet_filter"
-milliseconds = 10284
+milliseconds = 776
 
 [[timing]]
 target = "inillucent-compat::engine::search_fusion"
-milliseconds = 3278
+milliseconds = 175
 
 [[timing]]
 target = "inillucent-compat::engine::search_recall"
-milliseconds = 13786
+milliseconds = 1277
 
 [[timing]]
 target = "inillucent-compat::engine::search_rerank"
-milliseconds = 4279
+milliseconds = 376
 
 [[timing]]
 target = "inillucent-compat::engine::search_tokenizer"
-milliseconds = 6780
+milliseconds = 778
 
 [[timing]]
 target = "inillucent-compat::engine::segment_delta_chain"
-milliseconds = 10285
+milliseconds = 776
 
 [[timing]]
 target = "inillucent-compat::engine::segment_merge_bound"
-milliseconds = 9786
+milliseconds = 777
 
 [[timing]]
 target = "inillucent-compat::engine::segmented_generations"
-milliseconds = 9287
+milliseconds = 777
 
 [[timing]]
 target = "inillucent-compat::engine::space_reuse"
-milliseconds = 71347
+milliseconds = 6853
 
 [[timing]]
 target = "inillucent-compat::engine::spill_memory"
-milliseconds = 71325
+milliseconds = 79889
 
 [[timing]]
 target = "inillucent-compat::engine::sql"
-milliseconds = 28803
+milliseconds = 2369
 
 [[timing]]
 target = "inillucent-compat::engine::storage"
-milliseconds = 3780
+milliseconds = 376
 
 [[timing]]
 target = "inillucent-compat::engine::streaming_memory"
-milliseconds = 9281
+milliseconds = 5783
 
 [[timing]]
 target = "inillucent-compat::engine::streaming_rows"
-milliseconds = 19290
+milliseconds = 2780
 
 [[timing]]
 target = "inillucent-compat::engine::subquery_values"
-milliseconds = 7280
+milliseconds = 376
 
 [[timing]]
 target = "inillucent-compat::engine::tlp_differential"
-milliseconds = 29300
+milliseconds = 6473
 
 [[timing]]
 target = "inillucent-compat::engine::torn_page_with_image"
@@ -898,63 +902,63 @@ milliseconds = 75
 
 [[timing]]
 target = "inillucent-compat::engine::transaction_memory"
-milliseconds = 20307
+milliseconds = 17365
 
 [[timing]]
 target = "inillucent-compat::engine::unique_leaf_boundary"
-milliseconds = 8283
+milliseconds = 3277
 
 [[timing]]
 target = "inillucent-compat::engine::usage_paths"
-milliseconds = 47318
+milliseconds = 12373
 
 [[timing]]
 target = "inillucent-compat::engine::vacuum_attached_database"
-milliseconds = 10284
+milliseconds = 776
 
 [[timing]]
 target = "inillucent-compat::engine::vacuum_failure"
-milliseconds = 3281
+milliseconds = 175
 
 [[timing]]
 target = "inillucent-compat::engine::vacuum_on_vfs"
-milliseconds = 4779
+milliseconds = 376
 
 [[timing]]
 target = "inillucent-compat::engine::vector"
-milliseconds = 164892
+milliseconds = 33652
 
 [[timing]]
 target = "inillucent-compat::engine::vector_edges"
-milliseconds = 40313
+milliseconds = 4280
 
 [[timing]]
 target = "inillucent-compat::engine::vector_index_agreement"
-milliseconds = 8789
+milliseconds = 776
 
 [[timing]]
 target = "inillucent-compat::engine::vector_metric"
-milliseconds = 73488
+milliseconds = 6805
 
 [[timing]]
 target = "inillucent-compat::engine::vector_rename"
-milliseconds = 5781
+milliseconds = 1277
 
 [[timing]]
 target = "inillucent-compat::engine::vtab"
-milliseconds = 12786
+milliseconds = 777
 
 [[timing]]
 target = "inillucent-compat::engine::vtab_lifecycle"
-milliseconds = 4779
+milliseconds = 176
 
 [[timing]]
 target = "inillucent-compat::engine::vtab_refused_connect"
-milliseconds = 3779
+milliseconds = 376
 
 [[timing]]
 target = "inillucent-compat::engine::wal"
-milliseconds = 9283
+milliseconds = 777
 
 [[timing]]
 target = "inillucent-compat::engine::wide_rows"
@@ -962,15 +966,15 @@ milliseconds = 2778
 
 [[timing]]
 target = "inillucent-compat::engine::window_sliding_work"
-milliseconds = 175
+milliseconds = 75
 
 [[timing]]
 target = "inillucent-compat::engine::window_sort_narrow_rows"
-milliseconds = 1777
+milliseconds = 376
 
 [[timing]]
 target = "inillucent-compat::engine::write_speed"
-milliseconds = 28885
+milliseconds = 17494
 
 [[timing]]
 target = "inillucent-compat::inillucent-perfhistory"
@@ -978,463 +982,463 @@ milliseconds = 25
 
 [[timing]]
 target = "inillucent-compat::lib"
-milliseconds = 32893
+milliseconds = 18499
 
 [[timing]]
 target = "inillucent-compat::matrix::compound"
-milliseconds = 141377
+milliseconds = 13791
 
 [[timing]]
 target = "inillucent-compat::matrix::constraint"
-milliseconds = 188905
+milliseconds = 14313
 
 [[timing]]
 target = "inillucent-compat::matrix::cte"
-milliseconds = 150382
+milliseconds = 18304
 
 [[timing]]
 target = "inillucent-compat::matrix::ddl_index"
-milliseconds = 166389
+milliseconds = 49300
 
 [[timing]]
 target = "inillucent-compat::matrix::ddl_table#0/2"
-milliseconds = 77561
+milliseconds = 18351
 
 [[timing]]
 target = "inillucent-compat::matrix::ddl_table#1/2"
-milliseconds = 188419
+milliseconds = 15871
 
 [[timing]]
 target = "inillucent-compat::matrix::ddl_view"
-milliseconds = 175899
+milliseconds = 15393
 
 [[timing]]
 target = "inillucent-compat::matrix::delete#0/2"
-milliseconds = 123024
+milliseconds = 11286
 
 [[timing]]
 target = "inillucent-compat::matrix::delete#1/2"
-milliseconds = 123364
+milliseconds = 15793
 
 [[timing]]
 target = "inillucent-compat::matrix::expression#0/2"
-milliseconds = 110857
+milliseconds = 14791
 
 [[timing]]
 target = "inillucent-compat::matrix::expression#1/2"
-milliseconds = 116880
+milliseconds = 14789
 
 [[timing]]
 target = "inillucent-compat::matrix::function#0/2"
-milliseconds = 117862
+milliseconds = 18293
 
 [[timing]]
 target = "inillucent-compat::matrix::function#1/2"
-milliseconds = 146381
+milliseconds = 15292
 
 [[timing]]
 target = "inillucent-compat::matrix::insert#0/2"
-milliseconds = 138876
+milliseconds = 17293
 
 [[timing]]
 target = "inillucent-compat::matrix::insert#1/2"
-milliseconds = 143561
+milliseconds = 23301
 
 [[timing]]
 target = "inillucent-compat::matrix::join"
-milliseconds = 181400
+milliseconds = 12378
 
 [[timing]]
 target = "inillucent-compat::matrix::lists"
-milliseconds = 4413504
+milliseconds = 378197
 
 [[timing]]
 target = "inillucent-compat::matrix::maintenance"
-milliseconds = 148896
+milliseconds = 22300
 
 [[timing]]
 target = "inillucent-compat::matrix::pragma"
-milliseconds = 95842
+milliseconds = 8290
 
 [[timing]]
 target = "inillucent-compat::matrix::retained#0/3"
-milliseconds = 153886
+milliseconds = 21804
 
 [[timing]]
 target = "inillucent-compat::matrix::retained#1/3"
-milliseconds = 169896
+milliseconds = 47292
 
 [[timing]]
 target = "inillucent-compat::matrix::retained#2/3"
-milliseconds = 134872
+milliseconds = 15294
 
 [[timing]]
 target = "inillucent-compat::matrix::schema"
-milliseconds = 92460
+milliseconds = 7294
 
 [[timing]]
 target = "inillucent-compat::matrix::select#0/2"
-milliseconds = 102345
+milliseconds = 12789
 
 [[timing]]
 target = "inillucent-compat::matrix::select#1/2"
-milliseconds = 116957
+milliseconds = 14794
 
 [[timing]]
 target = "inillucent-compat::matrix::subquery"
-milliseconds = 125379
+milliseconds = 15791
 
 [[timing]]
 target = "inillucent-compat::matrix::transaction"
-milliseconds = 166085
+milliseconds = 37892
 
 [[timing]]
 target = "inillucent-compat::matrix::trigger#0/2"
-milliseconds = 119575
+milliseconds = 23798
 
 [[timing]]
 target = "inillucent-compat::matrix::trigger#1/2"
-milliseconds = 173409
+milliseconds = 28970
 
 [[timing]]
 target = "inillucent-compat::matrix::update#0/2"
-milliseconds = 167402
+milliseconds = 48164
 
 [[timing]]
 target = "inillucent-compat::matrix::update#1/2"
-milliseconds = 150379
+milliseconds = 19807
 
 [[timing]]
 target = "inillucent-compat::matrix::vector"
-milliseconds = 22295
+milliseconds = 1790
 
 [[timing]]
 target = "inillucent-compat::matrix::vtab"
-milliseconds = 97036
+milliseconds = 6828
 
 [[timing]]
 target = "inillucent-compat::matrix::window"
-milliseconds = 184907
+milliseconds = 15052
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::compound#0/3"
-milliseconds = 1856695
+milliseconds = 176317
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::compound#1/3"
-milliseconds = 1914634
+milliseconds = 175733
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::compound#2/3"
-milliseconds = 1779143
+milliseconds = 175768
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::constraint#0/2"
-milliseconds = 787649
+milliseconds = 130558
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::constraint#1/2"
-milliseconds = 976330
+milliseconds = 135699
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::cte#0/4"
-milliseconds = 1364221
+milliseconds = 134891
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::cte#1/4"
-milliseconds = 1152741
+milliseconds = 156917
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::cte#2/4"
-milliseconds = 1283336
+milliseconds = 167921
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::cte#3/4"
-milliseconds = 1522804
+milliseconds = 165553
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::ddl_index#0/2"
-milliseconds = 1011657
+milliseconds = 162189
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::ddl_index#1/2"
-milliseconds = 1279863
+milliseconds = 183441
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::ddl_table#0/3"
-milliseconds = 1417430
+milliseconds = 204958
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::ddl_table#1/3"
-milliseconds = 1253957
+milliseconds = 212948
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::ddl_table#2/3"
-milliseconds = 2105256
+milliseconds = 228720
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::ddl_view#0/2"
-milliseconds = 1406219
+milliseconds = 175921
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::ddl_view#1/2"
-milliseconds = 1402059
+milliseconds = 211945
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::delete#0/3"
-milliseconds = 1187240
+milliseconds = 170915
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::delete#1/3"
-milliseconds = 1064916
+milliseconds = 174855
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::delete#2/3"
-milliseconds = 883849
+milliseconds = 150945
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::expression#0/8"
-milliseconds = 1527115
+milliseconds = 231118
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::expression#1/8"
-milliseconds = 1781470
+milliseconds = 206327
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::expression#2/8"
-milliseconds = 2129412
+milliseconds = 193297
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::expression#3/8"
-milliseconds = 1927142
+milliseconds = 200731
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::expression#4/8"
-milliseconds = 1755505
+milliseconds = 193744
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::expression#5/8"
-milliseconds = 2197856
+milliseconds = 189103
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::expression#6/8"
-milliseconds = 1415247
+milliseconds = 180423
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::expression#7/8"
-milliseconds = 2333030
+milliseconds = 201815
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::function#0/6"
-milliseconds = 2107277
+milliseconds = 199133
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::function#1/6"
-milliseconds = 2159815
+milliseconds = 207951
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::function#2/6"
-milliseconds = 2214845
+milliseconds = 208525
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::function#3/6"
-milliseconds = 2095781
+milliseconds = 214633
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::function#4/6"
-milliseconds = 2072749
+milliseconds = 204791
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::function#5/6"
-milliseconds = 2328544
+milliseconds = 222432
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::insert#0/4"
-milliseconds = 1423713
+milliseconds = 176946
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::insert#1/4"
-milliseconds = 1121924
+milliseconds = 203482
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::insert#2/4"
-milliseconds = 1097638
+milliseconds = 168834
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::insert#3/4"
-milliseconds = 1258298
+milliseconds = 211463
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::join#0/4"
-milliseconds = 1496790
+milliseconds = 137485
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::join#1/4"
-milliseconds = 1518028
+milliseconds = 149521
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::join#2/4"
-milliseconds = 1307889
+milliseconds = 158414
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::join#3/4"
-milliseconds = 1420240
+milliseconds = 189928
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::maintenance#0/2"
-milliseconds = 1143271
+milliseconds = 164942
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::maintenance#1/2"
-milliseconds = 1473278
+milliseconds = 168972
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::pragma"
-milliseconds = 956193
+milliseconds = 160281
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::retained"
-milliseconds = 541349
+milliseconds = 72532
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::schema"
-milliseconds = 717402
+milliseconds = 124568
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::select#0/4"
-milliseconds = 1749972
+milliseconds = 183317
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::select#1/4"
-milliseconds = 1489547
+milliseconds = 171527
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::select#2/4"
-milliseconds = 1826167
+milliseconds = 200316
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::select#3/4"
-milliseconds = 1410141
+milliseconds = 168910
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::subquery#0/4"
-milliseconds = 1511047
+milliseconds = 149504
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::subquery#1/4"
-milliseconds = 1494954
+milliseconds = 151979
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::subquery#2/4"
-milliseconds = 1688601
+milliseconds = 149758
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::subquery#3/4"
-milliseconds = 987243
+milliseconds = 173088
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::surfaces#0/8"
-milliseconds = 447899
+milliseconds = 76218
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::surfaces#1/8"
-milliseconds = 325075
+milliseconds = 26074
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::surfaces#2/8"
-milliseconds = 437154
+milliseconds = 67915
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::surfaces#3/8"
-milliseconds = 467499
+milliseconds = 45197
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::surfaces#4/8"
-milliseconds = 354051
+milliseconds = 34491
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::surfaces#5/8"
-milliseconds = 511371
+milliseconds = 72825
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::surfaces#6/8"
-milliseconds = 509375
+milliseconds = 61948
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::surfaces#7/8"
-milliseconds = 510750
+milliseconds = 66087
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::transaction#0/2"
-milliseconds = 603918
+milliseconds = 84317
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::transaction#1/2"
-milliseconds = 724735
+milliseconds = 129220
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::trigger#0/3"
-milliseconds = 1460394
+milliseconds = 207982
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::trigger#1/3"
-milliseconds = 1273842
+milliseconds = 211444
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::trigger#2/3"
-milliseconds = 1664374
+milliseconds = 225701
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::update#0/3"
-milliseconds = 2004791
+milliseconds = 280373
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::update#1/3"
-milliseconds = 1544531
+milliseconds = 246260
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::update#2/3"
-milliseconds = 1176118
+milliseconds = 175922
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::vector"
-milliseconds = 44639
+milliseconds = 11294
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::vtab"
-milliseconds = 942407
+milliseconds = 166224
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::window#0/6"
-milliseconds = 1474468
+milliseconds = 146954
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::window#1/6"
-milliseconds = 1907140
+milliseconds = 187262
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::window#2/6"
-milliseconds = 1450022
+milliseconds = 139387
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::window#3/6"
-milliseconds = 1638734
+milliseconds = 159171
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::window#4/6"
-milliseconds = 1369112
+milliseconds = 140904
 
 [[timing]]
 target = "inillucent-compat::matrix_deep::window#5/6"
-milliseconds = 1869139
+milliseconds = 197880
 
 [[timing]]
 target = "inillucent-compat::nightly::free_map_page_at_the_end"
-milliseconds = 52725
+milliseconds = 36966
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#0/20"
-milliseconds = 2191569
+milliseconds = 2103025
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#0/8"
@@ -1442,7 +1446,7 @@ milliseconds = 3637612
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#1/20"
-milliseconds = 2344431
+milliseconds = 2267393
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#1/8"
@@ -1450,47 +1454,47 @@ milliseconds = 3596070
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#10/20"
-milliseconds = 2242684
+milliseconds = 2159303
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#11/20"
-milliseconds = 2192500
+milliseconds = 2072333
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#12/20"
-milliseconds = 2359343
+milliseconds = 2292352
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#13/20"
-milliseconds = 2114510
+milliseconds = 2038088
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#14/20"
-milliseconds = 2221429
+milliseconds = 2132685
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#15/20"
-milliseconds = 2200367
+milliseconds = 2077912
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#16/20"
-milliseconds = 2259622
+milliseconds = 2164552
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#17/20"
-milliseconds = 2193670
+milliseconds = 2077765
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#18/20"
-milliseconds = 989542
+milliseconds = 1133468
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#19/20"
-milliseconds = 2255678
+milliseconds = 2179223
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#2/20"
-milliseconds = 2167738
+milliseconds = 2087144
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#2/8"
@@ -1498,7 +1502,7 @@ milliseconds = 3688136
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#3/20"
-milliseconds = 989287
+milliseconds = 1103537
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#3/8"
@@ -1506,7 +1510,7 @@ milliseconds = 3596579
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#4/20"
-milliseconds = 2276028
+milliseconds = 2181220
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#4/8"
@@ -1514,7 +1518,7 @@ milliseconds = 3727162
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#5/20"
-milliseconds = 2220299
+milliseconds = 2107519
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#5/8"
@@ -1522,7 +1526,7 @@ milliseconds = 3460486
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#6/20"
-milliseconds = 2225008
+milliseconds = 2108255
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#6/8"
@@ -1530,7 +1534,7 @@ milliseconds = 3678628
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#7/20"
-milliseconds = 2102861
+milliseconds = 2031295
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#7/8"
@@ -1538,43 +1542,43 @@ milliseconds = 3553540
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#8/20"
-milliseconds = 2245612
+milliseconds = 2155666
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix#9/20"
-milliseconds = 2041300
+milliseconds = 1973661
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix_random#0/4"
-milliseconds = 201505
+milliseconds = 147925
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix_random#1/4"
-milliseconds = 205209
+milliseconds = 154216
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix_random#2/4"
-milliseconds = 207674
+milliseconds = 119075
 
 [[timing]]
 target = "inillucent-compat::nightly::matrix_random#3/4"
-milliseconds = 245787
+milliseconds = 96776
 
 [[timing]]
 target = "inillucent-compat::nightly::release_format_history"
-milliseconds = 657744
+milliseconds = 597328
 
 [[timing]]
 target = "inillucent-compat::nightly::research_corpus"
-milliseconds = 206477
+milliseconds = 93057
 
 [[timing]]
 target = "inillucent-compat::nightly::storm_nightly"
-milliseconds = 420865
+milliseconds = 433301
 
 [[timing]]
 target = "inillucent-compat::nightly::story_large_table_nightly"
-milliseconds = 235216
+milliseconds = 141080
 
 [[timing]]
 target = "inillucent-compat::perf::processor_share"
@@ -1582,39 +1586,39 @@ milliseconds = 8281
 
 [[timing]]
 target = "inillucent-compat::retrieval::bulk_embed"
-milliseconds = 643305
+milliseconds = 299520
 
 [[timing]]
 target = "inillucent-compat::retrieval::bulk_embed_cuda"
-milliseconds = 178628
+milliseconds = 49268
 
 [[timing]]
 target = "inillucent-compat::retrieval::embed_settings"
-milliseconds = 84061
+milliseconds = 59836
 
 [[timing]]
 target = "inillucent-compat::retrieval::rag_verify"
-milliseconds = 194552
+milliseconds = 91980
 
 [[timing]]
 target = "inillucent-compat::retrieval::rerank"
-milliseconds = 29486
+milliseconds = 24207
 
 [[timing]]
 target = "inillucent-compat::retrieval::rerank_absent"
-milliseconds = 5281
+milliseconds = 376
 
 [[timing]]
 target = "inillucent-compat::tooling::affinity"
-milliseconds = 75
+milliseconds = 25
 
 [[timing]]
 target = "inillucent-compat::tooling::ci_workflows"
-milliseconds = 75
+milliseconds = 76
 
 [[timing]]
 target = "inillucent-compat::tooling::cli_import"
-milliseconds = 1277
+milliseconds = 176
 
 [[timing]]
 target = "inillucent-compat::tooling::command_parity"
@@ -1626,51 +1630,51 @@ milliseconds = 25
 
 [[timing]]
 target = "inillucent-compat::tooling::crash_reports"
-milliseconds = 1777
+milliseconds = 75
 
 [[timing]]
 target = "inillucent-compat::tooling::documentation"
-milliseconds = 3778
+milliseconds = 1277
 
 [[timing]]
 target = "inillucent-compat::tooling::escapes"
-milliseconds = 175
+milliseconds = 75
 
 [[timing]]
 target = "inillucent-compat::tooling::gates_fail_closed"
-milliseconds = 1121043
+milliseconds = 167259
 
 [[timing]]
 target = "inillucent-compat::tooling::harness"
-milliseconds = 115498
+milliseconds = 26437
 
 [[timing]]
 target = "inillucent-compat::tooling::matrix_inventory"
-milliseconds = 4782
+milliseconds = 4277
 
 [[timing]]
 target = "inillucent-compat::tooling::policy"
-milliseconds = 481252
+milliseconds = 154193
 
 [[timing]]
 target = "inillucent-compat::tooling::scenarios"
-milliseconds = 175
+milliseconds = 75
 
 [[timing]]
 target = "inillucent-compat::tooling::selection"
-milliseconds = 2277
-
-[[timing]]
-target = "inillucent-compat::tooling::string_literals"
 milliseconds = 777
 
 [[timing]]
+target = "inillucent-compat::tooling::string_literals"
+milliseconds = 378
+
+[[timing]]
 target = "inillucent-compat::tooling::workload_freshness"
-milliseconds = 11285
+milliseconds = 777
 
 [[timing]]
 target = "inillucent-core::lib"
-milliseconds = 298719
+milliseconds = 98178
 
 [[timing]]
 target = "inillucent-driver-capi::abi"
@@ -1678,27 +1682,27 @@ milliseconds = 75
 
 [[timing]]
 target = "inillucent-driver-capi::conformance"
-milliseconds = 478131
+milliseconds = 135481
 
 [[timing]]
 target = "inillucent-driver-capi::lib"
-milliseconds = 1777
+milliseconds = 776
 
 [[timing]]
 target = "inillucent-driver-capi::python_conformance"
-milliseconds = 95382
+milliseconds = 19315
 
 [[timing]]
 target = "inillucent-driver::capability"
-milliseconds = 57667
+milliseconds = 3794
 
 [[timing]]
 target = "inillucent-driver::conformance"
-milliseconds = 46307
+milliseconds = 3325
 
 [[timing]]
 target = "inillucent-driver::import"
-milliseconds = 6280
+milliseconds = 377
 
 [[timing]]
 target = "inillucent-driver::lib"
@@ -1706,63 +1710,63 @@ milliseconds = 25
 
 [[timing]]
 target = "inillucent-driver::partial_rows"
-milliseconds = 6782
+milliseconds = 377
 
 [[timing]]
 target = "inillucent-driver::session"
-milliseconds = 1277
+milliseconds = 176
 
 [[timing]]
 target = "inillucent-driver::small_stack"
-milliseconds = 777
+milliseconds = 175
 
 [[timing]]
 target = "inillucent-driver::statement"
-milliseconds = 19291
+milliseconds = 1782
 
 [[timing]]
 target = "inillucent-driver::threads"
-milliseconds = 670857
+milliseconds = 120707
 
 [[timing]]
 target = "inillucent-driver::transaction"
-milliseconds = 11787
+milliseconds = 776
 
 [[timing]]
 target = "inillucent-engine::lib"
-milliseconds = 62977
+milliseconds = 5368
 
 [[timing]]
 target = "inillucent-exec::lib"
-milliseconds = 376
+milliseconds = 175
 
 [[timing]]
 target = "inillucent-ext::lib"
-milliseconds = 777
+milliseconds = 776
 
 [[timing]]
 target = "inillucent-migrate::cli"
-milliseconds = 4778
+milliseconds = 777
 
 [[timing]]
 target = "inillucent-migrate::corpus"
-milliseconds = 37856
+milliseconds = 4789
 
 [[timing]]
 target = "inillucent-migrate::equivalence"
-milliseconds = 5280
+milliseconds = 776
 
 [[timing]]
 target = "inillucent-migrate::lib"
-milliseconds = 7281
+milliseconds = 6280
 
 [[timing]]
 target = "inillucent-migrate::migration"
-milliseconds = 30296
+milliseconds = 4298
 
 [[timing]]
 target = "inillucent-model::campaign"
-milliseconds = 376
+milliseconds = 75
 
 [[timing]]
 target = "inillucent-model::lib"
@@ -1774,39 +1778,39 @@ milliseconds = 1277
 
 [[timing]]
 target = "inillucent-model::minimal"
-milliseconds = 376
+milliseconds = 25
 
 [[timing]]
 target = "inillucent-model::redo_bytes"
-milliseconds = 376
+milliseconds = 176
 
 [[timing]]
 target = "inillucent-pool::fault_campaign"
-milliseconds = 376
+milliseconds = 75
 
 [[timing]]
 target = "inillucent-pool::fuzz_seeded"
-milliseconds = 175
+milliseconds = 75
 
 [[timing]]
 target = "inillucent-pool::journal_ordering"
-milliseconds = 6782
+milliseconds = 6780
 
 [[timing]]
 target = "inillucent-pool::lease"
-milliseconds = 1277
+milliseconds = 75
 
 [[timing]]
 target = "inillucent-pool::lib"
-milliseconds = 5785
+milliseconds = 5779
 
 [[timing]]
 target = "inillucent-remote::budget"
-milliseconds = 69327
+milliseconds = 17826
 
 [[timing]]
 target = "inillucent-remote::lib"
-milliseconds = 14786
+milliseconds = 4780
 
 [[timing]]
 target = "inillucent-remote::live_mysql"
@@ -1818,11 +1822,11 @@ milliseconds = 16
 
 [[timing]]
 target = "inillucent-remote::procedure"
-milliseconds = 10283
+milliseconds = 777
 
 [[timing]]
 target = "inillucent-remote::protocol"
-milliseconds = 10286
+milliseconds = 777
 
 [[timing]]
 target = "inillucent-remote::transport"
@@ -1830,19 +1834,19 @@ milliseconds = 7173
 
 [[timing]]
 target = "inillucent-scalar::lib"
-milliseconds = 176
+milliseconds = 25
 
 [[timing]]
 target = "inillucent-search::lib"
-milliseconds = 176
-
-[[timing]]
-target = "inillucent-sim::lib"
 milliseconds = 75
 
 [[timing]]
+target = "inillucent-sim::lib"
+milliseconds = 25
+
+[[timing]]
 target = "inillucent-sim::simulator"
-milliseconds = 376
+milliseconds = 75
 
 [[timing]]
 target = "inillucent-sql::lib"
@@ -1854,7 +1858,7 @@ milliseconds = 25
 
 [[timing]]
 target = "inillucent-storage::lib"
-milliseconds = 376
+milliseconds = 176
 
 [[timing]]
 target = "inillucent-transaction::lib"
@@ -1870,15 +1874,15 @@ milliseconds = 376
 
 [[timing]]
 target = "inillucent-tree::long_keys"
-milliseconds = 376
+milliseconds = 75
 
 [[timing]]
 target = "inillucent-tree::relocate"
-milliseconds = 376
+milliseconds = 176
 
 [[timing]]
 target = "inillucent-tree::short_leaves"
-milliseconds = 376
+milliseconds = 76
 
 [[timing]]
 target = "inillucent-tree::value_round_trip"
@@ -1886,7 +1890,7 @@ milliseconds = 25
 
 [[timing]]
 target = "inillucent-tree::wide_rows"
-milliseconds = 1777
+milliseconds = 2277
 
 [[timing]]
 target = "inillucent-tree::write_campaign"
@@ -1894,35 +1898,35 @@ milliseconds = 776
 
 [[timing]]
 target = "inillucent-txn::durability"
-milliseconds = 377
+milliseconds = 175
 
 [[timing]]
 target = "inillucent-txn::lib"
-milliseconds = 776
-
-[[timing]]
-target = "inillucent-txn::transactions"
-milliseconds = 176
-
-[[timing]]
-target = "inillucent-value::lib"
 milliseconds = 376
 
 [[timing]]
+target = "inillucent-txn::transactions"
+milliseconds = 75
+
+[[timing]]
+target = "inillucent-value::lib"
+milliseconds = 175
+
+[[timing]]
 target = "inillucent-vfs::conformance"
-milliseconds = 1777
+milliseconds = 377
 
 [[timing]]
 target = "inillucent-vfs::crypt"
-milliseconds = 2779
+milliseconds = 776
 
 [[timing]]
 target = "inillucent-vfs::lib"
-milliseconds = 175
+milliseconds = 176
 
 [[timing]]
 target = "inillucent-vfs::unix_locks"
-milliseconds = 175
+milliseconds = 25
 
 [[timing]]
 target = "inillucent-vfs::windows_locks"
@@ -1934,11 +1938,11 @@ milliseconds = 25
 
 [[timing]]
 target = "inillucent-wal::lib"
-milliseconds = 176
+milliseconds = 25
 
 [[timing]]
 target = "inillucent-wal::log"
-milliseconds = 777
+milliseconds = 776
 
 [[timing]]
 target = "inillucent-wal::recovery"
@@ -1950,31 +1954,31 @@ milliseconds = 75
 
 [[timing]]
 target = "inillucent::application"
-milliseconds = 84837
+milliseconds = 6367
 
 [[timing]]
 target = "inillucent::budget"
-milliseconds = 4779
+milliseconds = 6279
 
 [[timing]]
 target = "inillucent::durability"
-milliseconds = 38808
+milliseconds = 2783
 
 [[timing]]
 target = "inillucent::durability_arms"
-milliseconds = 89869
+milliseconds = 6828
 
 [[timing]]
 target = "inillucent::edges"
-milliseconds = 17291
+milliseconds = 1781
 
 [[timing]]
 target = "inillucent::hillclimb_answers"
-milliseconds = 15286
+milliseconds = 1778
 
 [[timing]]
 target = "inillucent::json_budget"
-milliseconds = 176
+milliseconds = 376
 
 [[timing]]
 target = "inillucent::lib"
@@ -1982,29 +1986,29 @@ milliseconds = 25
 
 [[timing]]
 target = "inillucent::smoke"
-milliseconds = 17287
+milliseconds = 1779
 
 [[timing]]
 target = "inillucent::story_edges"
-milliseconds = 139377
+milliseconds = 13288
 
 [[timing]]
 target = "inillucent::story_ledger_day"
-milliseconds = 76860
+milliseconds = 9896
 
 [[timing]]
 target = "inillucent::story_ledger_day_nightly"
-milliseconds = 3380420
+milliseconds = 1529767
 
 [[timing]]
 target = "inillucent::story_nikaya"
-milliseconds = 92416
+milliseconds = 6281
 
 [[timing]]
 target = "inillucent::story_rag"
-milliseconds = 143872
+milliseconds = 16297
 
 [[timing]]
 target = "inillucent::story_workload_replay"
-milliseconds = 54403
+milliseconds = 4798
 

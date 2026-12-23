@@ -1,6 +1,6 @@
 # inillucent performance scorecard
 
-Label `nightly-20261208-080011`, platform `windows-x86_64`, 30 paired rounds per scale, bootstrap seed 17900001. Every optimization is on, which is the shipped engine.
+Label `nightly-20261223-080003`, platform `windows-x86_64`, 30 paired rounds per scale, bootstrap seed 17900001. Every optimization is on, which is the shipped engine.
 
 Both engines read the same plan file. The ratio is SQLite over inillucent, so **above one means inillucent is faster**. A workload whose two engines returned different answers is reported as a correctness failure and is not timed.
 
@@ -21,61 +21,61 @@ That is *not* automatic for the vectorised engine, and the Phase 1 numbers were 
 
 ## Scale `medium` - 100000 rows
 
-Weighted geometric mean **4.035x**, 95% interval [3.904, 4.118]. The release bound is a lower bound of at least 3.00x.
+Weighted geometric mean **3.722x**, 95% interval [3.668, 3.778]. The release bound is a lower bound of at least 3.00x.
 
 ### By family
 
 | family | weight | ratio | 95% interval | verdict | required floor |
 |---|---:|---:|---|---|---|
-| `open.prepare` | 0.08 | 2.372x | [2.180, 2.578] | win | met |
-| `read.point` | 0.16 | 16.293x | [15.464, 17.108] | win | met |
-| `read.range` | 0.12 | 4.455x | [4.256, 4.649] | win | met |
-| `read.analytical` | 0.10 | 10.140x | [9.611, 10.723] | win | met |
-| `read.join` | 0.08 | 2.748x | [2.608, 2.885] | win | met |
-| `write` | 0.20 | 2.885x | [2.504, 3.241] | win | met |
-| `transaction` | 0.10 | 2.827x | [2.514, 3.160] | win | met |
-| `schema` | 0.04 | 0.744x | [0.545, 1.084] | inconclusive | **below 1.00x** |
-| `extension` | 0.08 | 1.064x | [0.953, 1.164] | inconclusive | **below 1.00x** |
-| `large.values` | 0.04 | 6.239x | [5.886, 6.553] | win | met |
+| `open.prepare` | 0.08 | 2.131x | [2.045, 2.218] | win | met |
+| `read.point` | 0.16 | 16.310x | [15.847, 16.779] | win | met |
+| `read.range` | 0.12 | 4.440x | [4.310, 4.576] | win | met |
+| `read.analytical` | 0.10 | 10.366x | [10.194, 10.557] | win | met |
+| `read.join` | 0.08 | 2.575x | [2.508, 2.643] | win | met |
+| `write` | 0.20 | 2.545x | [2.472, 2.635] | win | met |
+| `transaction` | 0.10 | 2.209x | [2.113, 2.302] | win | met |
+| `schema` | 0.04 | 0.544x | [0.534, 0.553] | loss | **below 1.00x** |
+| `extension` | 0.08 | 1.074x | [1.056, 1.091] | inconclusive | met |
+| `large.values` | 0.04 | 5.942x | [5.816, 6.067] | win | met |
 
 ### By workload
 
 | workload | family | inillucent median | SQLite median | ratio | 95% interval | samples |
 |---|---|---:|---:|---:|---|---:|
-| `prepare.trivial` | `open.prepare` | 2.46 ms | 2.24 ms | 0.901x | [0.767, 1.024] | 30 |
-| `prepare.point` | `open.prepare` | 18.04 ms | 112.29 ms | 6.168x | [6.053, 6.678] | 30 |
-| `point.rowid` | `read.point` | 4.62 ms | 102.74 ms | 22.237x | [20.022, 23.267] | 30 |
-| `point.index` | `read.point` | 8.97 ms | 83.12 ms | 9.434x | [8.167, 9.564] | 30 |
-| `point.miss` | `read.point` | 3.31 ms | 78.11 ms | 22.737x | [21.144, 24.012] | 30 |
-| `range.covering` | `read.range` | 2.22 ms | 25.99 ms | 11.560x | [10.535, 12.162] | 30 |
-| `range.lookaside` | `read.range` | 41.12 ms | 63.80 ms | 1.546x | [1.499, 1.630] | 30 |
-| `range.reverse` | `read.range` | 6.26 ms | 33.56 ms | 5.299x | [4.531, 5.445] | 30 |
-| `scan.aggregate` | `read.analytical` | 3.63 ms | 141.18 ms | 39.022x | [33.794, 39.896] | 30 |
-| `scan.group` | `read.analytical` | 4.56 ms | 115.77 ms | 26.661x | [20.995, 25.699] | 30 |
-| `scan.sort` | `read.analytical` | 38.48 ms | 457.01 ms | 12.142x | [11.121, 12.105] | 30 |
-| `scan.distinct` | `read.analytical` | 1.72 ms | 1.74 ms | 1.066x | [0.944, 1.180] | 30 |
-| `join.selective` | `read.join` | 7.03 ms | 53.36 ms | 7.736x | [6.831, 7.913] | 30 |
-| `join.range` | `read.join` | 40.74 ms | 41.39 ms | 1.021x | [0.966, 1.079] | 30 |
-| `correlated.exists` | `read.correlated` | 1.46 ms | 249.00 us | 0.175x | [0.160, 0.203] | 30 |
-| `correlated.in` | `read.correlated` | 240.35 us | 157.95 us | 0.635x | [0.576, 0.758] | 30 |
-| `correlated.exists.selective` | `read.correlated` | 53.65 us | 34.50 us | 0.627x | [0.495, 0.876] | 30 |
-| `correlated.scalar.selective` | `read.correlated` | 48.15 us | 30.45 us | 0.640x | [0.598, 1.109] | 30 |
-| `correlated.exists.expression` | `read.correlated` | 13.34 ms | 12.95 ms | 0.954x | [0.918, 1.061] | 30 |
-| `correlated.scalar.expression` | `read.correlated` | 13.53 ms | 536.94 ms | 40.689x | [34.655, 40.977] | 30 |
-| `write.insert.batch` | `write` | 14.24 ms | 23.45 ms | 1.720x | [1.482, 2.885] | 30 |
-| `write.insert.autocommit` | `write` | 127.21 ms | 649.27 ms | 5.087x | [4.584, 5.750] | 30 |
-| `write.update.indexed` | `write` | 49.93 ms | 161.10 ms | 3.210x | [2.887, 4.142] | 30 |
-| `write.delete` | `write` | 40.94 ms | 159.57 ms | 3.919x | [3.155, 3.980] | 30 |
-| `write.upsert` | `write` | 5.76 ms | 9.67 ms | 1.685x | [1.117, 1.974] | 30 |
-| `txn.autocommit` | `transaction` | 126.75 ms | 162.54 ms | 1.267x | [0.757, 1.374] | 30 |
-| `txn.batched` | `transaction` | 269.99 ms | 1.44 s | 5.183x | [5.260, 7.093] | 30 |
-| `txn.large` | `transaction` | 4.19 ms | 14.89 ms | 3.440x | [3.147, 4.123] | 30 |
-| `schema.index` | `schema` | 108.32 ms | 73.11 ms | 0.676x | [0.545, 1.084] | 30 |
-| `extension.json` | `extension` | 2.01 ms | 1.65 ms | 0.788x | [0.686, 0.850] | 30 |
-| `extension.fts.build` | `extension` | 7.41 ms | 6.14 ms | 0.838x | [0.536, 0.914] | 30 |
-| `extension.fts.query` | `extension` | 29.99 ms | 20.20 ms | 0.614x | [0.597, 0.699] | 30 |
-| `extension.rtree.insert` | `extension` | 3.82 ms | 6.23 ms | 1.610x | [1.097, 1.832] | 30 |
-| `extension.rtree.query` | `extension` | 3.89 ms | 10.03 ms | 2.537x | [2.415, 2.798] | 30 |
-| `large.read` | `large.values` | 3.18 ms | 39.41 ms | 12.485x | [10.646, 12.423] | 30 |
-| `large.write` | `large.values` | 1.62 ms | 5.74 ms | 3.477x | [3.143, 3.557] | 30 |
+| `prepare.trivial` | `open.prepare` | 2.60 ms | 2.24 ms | 0.875x | [0.752, 0.870] | 30 |
+| `prepare.point` | `open.prepare` | 17.16 ms | 95.94 ms | 5.533x | [5.489, 5.731] | 30 |
+| `point.rowid` | `read.point` | 4.13 ms | 85.30 ms | 21.076x | [20.263, 21.739] | 30 |
+| `point.index` | `read.point` | 7.61 ms | 73.70 ms | 9.412x | [9.070, 9.804] | 30 |
+| `point.miss` | `read.point` | 3.00 ms | 68.29 ms | 22.084x | [21.010, 22.722] | 30 |
+| `range.covering` | `read.range` | 2.05 ms | 22.98 ms | 10.998x | [10.777, 11.488] | 30 |
+| `range.lookaside` | `read.range` | 33.40 ms | 51.77 ms | 1.557x | [1.506, 1.618] | 30 |
+| `range.reverse` | `read.range` | 5.73 ms | 29.47 ms | 5.007x | [4.873, 5.224] | 30 |
+| `scan.aggregate` | `read.analytical` | 3.49 ms | 125.35 ms | 36.584x | [35.460, 37.181] | 30 |
+| `scan.group` | `read.analytical` | 4.14 ms | 104.40 ms | 25.264x | [24.865, 25.821] | 30 |
+| `scan.sort` | `read.analytical` | 33.01 ms | 408.21 ms | 12.223x | [12.063, 12.503] | 30 |
+| `scan.distinct` | `read.analytical` | 1.63 ms | 1.73 ms | 1.017x | [0.983, 1.063] | 30 |
+| `join.selective` | `read.join` | 6.43 ms | 44.68 ms | 6.906x | [6.636, 7.050] | 30 |
+| `join.range` | `read.join` | 36.41 ms | 35.96 ms | 0.979x | [0.942, 0.996] | 30 |
+| `correlated.exists` | `read.correlated` | 1.37 ms | 244.30 us | 0.176x | [0.169, 0.186] | 30 |
+| `correlated.in` | `read.correlated` | 231.05 us | 159.35 us | 0.699x | [0.659, 0.718] | 30 |
+| `correlated.exists.selective` | `read.correlated` | 48.55 us | 34.00 us | 0.697x | [0.632, 0.745] | 30 |
+| `correlated.scalar.selective` | `read.correlated` | 44.45 us | 30.90 us | 0.685x | [0.649, 0.839] | 30 |
+| `correlated.exists.expression` | `read.correlated` | 12.30 ms | 11.82 ms | 0.945x | [0.912, 0.965] | 30 |
+| `correlated.scalar.expression` | `read.correlated` | 12.19 ms | 483.26 ms | 39.618x | [38.613, 42.170] | 30 |
+| `write.insert.batch` | `write` | 13.21 ms | 21.66 ms | 1.639x | [1.619, 2.001] | 30 |
+| `write.insert.autocommit` | `write` | 121.01 ms | 430.84 ms | 3.545x | [3.428, 3.751] | 30 |
+| `write.update.indexed` | `write` | 43.26 ms | 125.86 ms | 2.877x | [2.840, 2.996] | 30 |
+| `write.delete` | `write` | 36.32 ms | 123.83 ms | 3.447x | [3.329, 4.091] | 30 |
+| `write.upsert` | `write` | 5.25 ms | 8.35 ms | 1.609x | [1.569, 1.637] | 30 |
+| `txn.autocommit` | `transaction` | 118.85 ms | 121.96 ms | 1.014x | [1.008, 1.144] | 30 |
+| `txn.batched` | `transaction` | 247.41 ms | 880.62 ms | 3.527x | [3.170, 3.824] | 30 |
+| `txn.large` | `transaction` | 4.05 ms | 11.88 ms | 2.899x | [2.849, 2.970] | 30 |
+| `schema.index` | `schema` | 105.05 ms | 57.61 ms | 0.549x | [0.534, 0.553] | 30 |
+| `extension.json` | `extension` | 1.97 ms | 1.49 ms | 0.753x | [0.737, 0.775] | 30 |
+| `extension.fts.build` | `extension` | 6.98 ms | 5.70 ms | 0.802x | [0.738, 0.824] | 30 |
+| `extension.fts.query` | `extension` | 25.98 ms | 16.76 ms | 0.646x | [0.629, 0.653] | 30 |
+| `extension.rtree.insert` | `extension` | 3.82 ms | 5.60 ms | 1.453x | [1.427, 1.506] | 30 |
+| `extension.rtree.query` | `extension` | 3.72 ms | 9.56 ms | 2.598x | [2.481, 2.619] | 30 |
+| `large.read` | `large.values` | 3.07 ms | 34.02 ms | 10.974x | [10.765, 11.250] | 30 |
+| `large.write` | `large.values` | 1.59 ms | 5.03 ms | 3.163x | [3.121, 3.305] | 30 |
 
